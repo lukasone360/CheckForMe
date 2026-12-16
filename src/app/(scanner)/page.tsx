@@ -2,7 +2,7 @@ import { FaqList } from "@/components/faq-list";
 import { HomeSections } from "@/components/home-sections";
 import { ScanApp } from "@/components/scan-app";
 import { SiteShell } from "@/components/site-shell";
-import { faqItems } from "@/lib/faq";
+import { homeFaqItems } from "@/lib/faq";
 import { getMode } from "@/lib/modes";
 import { toolMetadata } from "@/lib/page-metadata";
 import { site } from "@/lib/site";
@@ -18,7 +18,7 @@ export const metadata = toolMetadata({
 });
 
 export default function HomePage() {
-  const faqLd = faqPageLd(faqItems);
+  const faqLd = faqPageLd(homeFaqItems);
   const crumbsLd = breadcrumbLd([{ name: "Home", item: site.url }]);
   const appLd = {
     "@context": "https://schema.org",
@@ -38,7 +38,7 @@ export default function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(appLd) }} />
       <ScanApp hero showModes mode="homework" />
       <HomeSections />
-      <FaqList items={faqItems} title="FAQ" />
+      <FaqList items={homeFaqItems} title="FAQ" moreHref="/faq" />
     </SiteShell>
   );
 }

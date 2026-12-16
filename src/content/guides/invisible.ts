@@ -50,7 +50,7 @@ export const invisibleGuide: GuideContent = {
     {
       heading: "Limits",
       paragraphs: [
-        "The box checks the characters in the paste. It does not OCR a picture, and it does not see a character you did not paste. It uses the same lists as the file scanner: a fixed set of zero-width spaces and bidi overrides. Direction marks, emoji joiners, and lookalike letters are not in that set. A novel invisible character outside the list can be missed. When that happens, the file scan can still catch the text if it is also white, tiny, or marked hidden.",
+        "The box checks the characters in the paste. It does not OCR a picture, and it does not see a character you did not paste. It uses the same lists as the file scanner: a fixed set of zero-width spaces and bidi overrides. Direction marks, emoji joiners, and lookalike letters are not in that set. A novel invisible character outside the list can be missed. When that happens, the file scan can still catch the text if it is also white, tiny, or marked hidden. A PDF with a zero-width space and a bidirectional override is on the [examples page](/examples#zero-width).",
         "Finding an invisible character tells you the string is not as plain as it looks. It does not tell you the author’s motive, and it does not tell you to run the paragraph through a chatbot. Academic rules apply to the assignment either way. Use the result to see the code points, then read the visible question and follow the policy you were given.",
       ],
     },

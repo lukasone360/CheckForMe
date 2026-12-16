@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-const LINK = /\[([^\]]+)\]\((\/[^)\s]+)\)/g;
+const LINK = /\[([^\]]+)\]\(((?:\/|https?:\/\/)[^)\s]+)\)/g;
 
-/** Renders internal markdown links. Other text is left as written. */
+/** Renders internal links and absolute http(s) links. Other text is left as written. */
 export function RichText({ text }: { text: string }) {
   const nodes: ReactNode[] = [];
   const pattern = new RegExp(LINK.source, "g");
@@ -13,15 +13,18 @@ export function RichText({ text }: { text: string }) {
     if (match.index > last) nodes.push(text.slice(last, match.index));
     const label = match[1] ?? "";
     const href = match[2] ?? "";
+    const className = "font-semibold text-navy underline decoration-[#c5d0de] underline-offset-2 hover:decoration-navy";
     if (href.startsWith("/") && !href.startsWith("//")) {
       nodes.push(
-        <Link
-          key={`${match.index}-${href}`}
-          href={href}
-          className="font-semibold text-navy underline decoration-[#c5d0de] underline-offset-2 hover:decoration-navy"
-        >
+        <Link key={`${match.index}-${href}`} href={href} className={className}>
           {label}
         </Link>,
+      );
+    } else if (href.startsWith("https://") || href.startsWith("http://")) {
+      nodes.push(
+        <a key={`${match.index}-${href}`} href={href} className={className} target="_blank" rel="noopener noreferrer">
+          {label}
+        </a>,
       );
     } else {
       nodes.push(match[0]);

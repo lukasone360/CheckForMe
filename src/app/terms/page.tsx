@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactEmail } from "@/components/contact-email";
 import { SiteShell } from "@/components/site-shell";
-import { contentUpdatedLabel } from "@/lib/site";
+import { pageDate } from "@/content/page-dates";
+import { formatContentDate } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Terms of use",
@@ -15,7 +16,7 @@ export default function TermsPage() {
     <SiteShell>
       <article className="mx-auto max-w-3xl px-4 py-12">
         <h1 className="text-3xl font-extrabold tracking-tight text-navy">Terms of use</h1>
-        <p className="mt-2 text-sm text-muted">Last updated {contentUpdatedLabel()}.</p>
+        <p className="mt-2 text-sm text-muted">Last updated <time dateTime={pageDate("/terms").updated}>{formatContentDate(pageDate("/terms").updated)}</time>.</p>
         <div className="mt-8 space-y-4 text-[15px] leading-7 text-[#243246]">
           <p>
             CheckForMe lets you inspect a file for hidden text, and shows comments and file details. By using the site you agree to these terms.

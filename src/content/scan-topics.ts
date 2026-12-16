@@ -1,11 +1,11 @@
 import type { GuideHref } from "./guide-catalog";
 
-/** Homepage “What the scan looks for” links. Every guide href appears at least once. */
+/** Every guide is linked from at least one topic. The homepage cards live in examples.ts. */
 export const scanTopics: { label: string; href: GuideHref }[] = [
   { label: "White and near-white text on a light background", href: "/detect-white-text-in-pdf" },
   { label: "Transparent text and PDF text that is not painted", href: "/detect-white-text-in-pdf" },
   { label: "Tiny fonts, smaller than 2 pt", href: "/detect-white-text-in-pdf" },
-  { label: "Text placed off the page or covered by a shape", href: "/trojan-horse-prompt-homework" },
+  { label: "Text placed off the page or covered by a shape", href: "/detect-white-text-in-pdf" },
   { label: "Word hidden formatting", href: "/detect-hidden-text-in-word" },
   { label: "Zero-width characters and bidi overrides", href: "/invisible-character-detector" },
   { label: "Comments, image descriptions, and form fields", href: "/detect-hidden-text-in-word" },

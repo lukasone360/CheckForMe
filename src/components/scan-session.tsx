@@ -46,6 +46,7 @@ type ScanSessionValue = {
   run: (fileName: string, bytes: Uint8Array | null, task: () => Promise<ScanResult>) => Promise<void>;
   onFiles: (files: FileList | null) => void;
   loadSample: () => Promise<void>;
+  loadSampleFromPath: (path: string) => Promise<void>;
   reset: () => void;
   copyClean: () => Promise<void>;
   downloadClean: () => Promise<void>;
@@ -127,6 +128,26 @@ export function ScanProvider({ children }: { children: ReactNode }) {
     },
     [run],
   );
+
+  const loadSampleFromPath = useCallback(async (path: string) => {
+    if (!/^\/samples\/[a-z0-9.-]+\.(pdf|docx|txt)$/i.test(path)) {
+      setError("That sample is not available.");
+      return;
+    }
+    setSampleBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(path);
+      if (!response.ok) throw new Error("The sample file could not be loaded.");
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      const name = path.split("/").pop() || "sample";
+      await run(name, bytes, () => scanBytes(bytes, name));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The sample file could not be loaded.");
+    } finally {
+      setSampleBusy(false);
+    }
+  }, [run]);
 
   const loadSample = useCallback(async () => {
     setSampleBusy(true);
@@ -213,6 +234,7 @@ export function ScanProvider({ children }: { children: ReactNode }) {
     run,
     onFiles,
     loadSample,
+    loadSampleFromPath,
     reset,
     copyClean,
     downloadClean,

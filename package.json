@@ -11,6 +11,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "generate-samples": "node scripts/generate-samples.mjs",
+    "generate-public-samples": "node scripts/generate-public-samples.mjs",
     "generate-demo": "node scripts/generate-demo-pdf.mjs"
   },
   "dependencies": {

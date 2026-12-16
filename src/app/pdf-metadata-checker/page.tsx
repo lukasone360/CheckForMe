@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import { FaqList } from "@/components/faq-list";
+import { PageCredits } from "@/components/page-credits";
 import { PdfMetadataTool } from "@/components/pdf-metadata-tool";
 import { RichText } from "@/components/rich-text";
 import { SiteShell } from "@/components/site-shell";
@@ -7,7 +9,8 @@ import { guideCatalog } from "@/content/guide-catalog";
 import { metadataPage } from "@/content/metadata-page";
 import { toolMetadata } from "@/lib/page-metadata";
 import { site } from "@/lib/site";
-import { breadcrumbLd, faqPageLd, jsonLd } from "@/lib/structured-data";
+import { pageDate } from "@/content/page-dates";
+import { articleLd, breadcrumbLd, faqPageLd, jsonLd } from "@/lib/structured-data";
 
 export const metadata = toolMetadata({
   title: metadataPage.title,
@@ -17,6 +20,7 @@ export const metadata = toolMetadata({
 
 export default function PdfMetadataPage() {
   const pageUrl = `${site.url}${metadataPage.href}`;
+  const dates = pageDate(metadataPage.href);
   const related = [
     { href: "/document-checker", label: "Document checker", summary: "Full local scan, with metadata and comments listed first." },
     { href: "/resume-checker", label: "Résumé checker", summary: "White text, tiny text, and invisible characters, listed first." },
@@ -34,23 +38,37 @@ export default function PdfMetadataPage() {
           __html: jsonLd(
             breadcrumbLd([
               { name: "Home", item: site.url },
+              { name: "Guides", item: `${site.url}/guides` },
               { name: metadataPage.title, item: pageUrl },
             ]),
           ),
         }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLd(
+            articleLd({
+              headline: metadataPage.title,
+              description: metadataPage.description,
+              path: metadataPage.href,
+              published: dates.published,
+              updated: dates.updated,
+            }),
+          ),
+        }}
+      />
       <article className="mx-auto max-w-3xl px-4 pt-12">
-        <nav aria-label="Breadcrumb" className="text-sm text-muted">
-          <ol className="flex flex-wrap items-center gap-2">
-            <li>
-              <Link href="/" className="hover:text-navy">Home</Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li className="text-ink">{metadataPage.label}</li>
-          </ol>
-        </nav>
+        <Breadcrumbs
+          items={[
+            { href: "/", label: "Home" },
+            { href: "/guides", label: "Guides" },
+            { label: metadataPage.label },
+          ]}
+        />
         <p className="mt-4 text-sm font-semibold uppercase tracking-wide text-green-dark">{metadataPage.kicker}</p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-navy sm:text-4xl">{metadataPage.title}</h1>
+        <PageCredits path={metadataPage.href} />
         <p className="mt-4 text-lg leading-relaxed text-muted">
           <RichText text={metadataPage.lede} />
         </p>
