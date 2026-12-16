@@ -6,7 +6,6 @@ import { canvasGuide } from "@/content/guides/canvas";
 import { invisibleGuide } from "@/content/guides/invisible";
 import { resumeInjectionGuide } from "@/content/guides/resume-injection";
 import { resumeGuide } from "@/content/guides/resume";
-import { trojanGuide } from "@/content/guides/trojan";
 import { turnitinGuide } from "@/content/guides/turnitin";
 import { whiteResumeGuide } from "@/content/guides/white-resume";
 import { whiteTextGuide } from "@/content/guides/white-text";
@@ -29,7 +28,6 @@ import { GET as adsTxt } from "@/app/ads.txt/route";
 const guides = [
   assignmentGuide,
   whiteTextGuide,
-  trojanGuide,
   canvasGuide,
   wordGuide,
   invisibleGuide,
@@ -45,11 +43,7 @@ const longForm = new Set([
   turnitinGuide.href,
 ]);
 
-const expanded = new Set([
-  assignmentGuide.href,
-  whiteTextGuide.href,
-  trojanGuide.href,
-]);
+const expanded = new Set([whiteTextGuide.href]);
 
 describe("guides", () => {
   it("keeps article length in range and includes five or six FAQs", () => {
@@ -111,8 +105,23 @@ describe("guides", () => {
       expect(scanTopics.some((topic) => topic.href === guide.href), guide.href).toBe(true);
     }
     expect(urls).toEqual(
-      expect.arrayContaining(["/", "/about", "/contact", "/privacy", "/terms", "/faq", "/resume-checker", "/document-checker", "/pdf-metadata-checker"]),
+      expect.arrayContaining([
+        "/",
+        "/about",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/faq",
+        "/resume-checker",
+        "/document-checker",
+        "/pdf-metadata-checker",
+        "/examples",
+        "/ai-traps-in-the-news",
+        "/changelog",
+        "/guides",
+      ]),
     );
+    expect(urls).not.toContain("/trojan-horse-prompt-homework");
   });
 });
 
@@ -139,11 +148,13 @@ describe("site helpers", () => {
     else process.env.NEXT_PUBLIC_CONTACT_EMAIL = previousEmail;
   });
 
-  it("publishes a single updated date", () => {
+  it("publishes the latest content date and per-page sitemap dates", () => {
     expect(CONTENT_UPDATED).toBe("2026-12-16");
     expect(contentUpdatedLabel()).toBe("December 16, 2026");
-    const dates = sitemap().map((entry) => entry.lastModified);
-    expect(dates.every((date) => date instanceof Date && date.toISOString().startsWith("2026-12-16"))).toBe(true);
+    const byPath = new Map(sitemap().map((entry) => [new URL(entry.url).pathname, entry.lastModified]));
+    expect((byPath.get("/privacy") as Date).toISOString().startsWith("2026-11-26")).toBe(true);
+    expect((byPath.get("/examples") as Date).toISOString().startsWith("2026-12-16")).toBe(true);
+    expect((byPath.get("/") as Date).toISOString().startsWith("2026-12-16")).toBe(true);
   });
 });
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageCredits } from "@/components/page-credits";
 import { SiteShell } from "@/components/site-shell";
 import { guideCatalog } from "@/content/guide-catalog";
 
@@ -16,13 +17,14 @@ export default function AboutPage() {
       <article className="mx-auto max-w-3xl px-4 py-12">
         <p className="text-sm font-semibold uppercase tracking-wide text-green-dark">About</p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-navy sm:text-4xl">About CheckForMe</h1>
+        <PageCredits path="/about" />
         <p className="mt-4 text-lg leading-relaxed text-muted">
           CheckForMe is a single-purpose scanner for hidden text in files you already have. Pixie Ventures runs the site. Pixie Ventures is the brand behind it. The site does not ask you to create an account, and it does not publish personal names of operators.
         </p>
         <div className="mt-8 space-y-4 text-[15px] leading-7 text-[#243246]">
           <h2 className="pt-2 text-xl font-bold text-navy">Where to check a file</h2>
           <p>
-            The <Link href="/" className="font-semibold text-navy hover:underline">homework check</Link> stays the student-focused scanner. The <Link href="/resume-checker" className="font-semibold text-navy hover:underline">résumé checker</Link> lists white text, tiny text, and invisible characters first. The <Link href="/document-checker" className="font-semibold text-navy hover:underline">document checker</Link> lists file details and comments first. The <Link href="/pdf-metadata-checker" className="font-semibold text-navy hover:underline">PDF metadata checker</Link> lists every Info field and any XMP packet. Switching modes keeps the file in the tab. A guide below explains one hiding place in more detail.
+            The <Link href="/" className="font-semibold text-navy hover:underline">homework check</Link> stays the student-focused scanner. The <Link href="/resume-checker" className="font-semibold text-navy hover:underline">résumé checker</Link> lists white text, tiny text, and invisible characters first. The <Link href="/document-checker" className="font-semibold text-navy hover:underline">document checker</Link> lists file details and comments first. The <Link href="/pdf-metadata-checker" className="font-semibold text-navy hover:underline">PDF metadata checker</Link> lists every Info field and any XMP packet. Switching modes keeps the file in the tab. The <Link href="/guides" className="font-semibold text-navy hover:underline">guides</Link>, <Link href="/examples" className="font-semibold text-navy hover:underline">examples</Link>, and <Link href="/ai-traps-in-the-news" className="font-semibold text-navy hover:underline">news log</Link> go further. Changes are listed on the <Link href="/changelog" className="font-semibold text-navy hover:underline">changelog</Link>.
           </p>
 
           <h2 className="pt-4 text-xl font-bold text-navy">Scanning stays in the browser</h2>

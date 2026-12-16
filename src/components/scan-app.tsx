@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { getMode, type ScanModeId } from "@/lib/modes";
 import { ModeSwitch } from "./mode-switch";
+import { PageCredits } from "./page-credits";
 import { ResultsView } from "./results-view";
 import { ScanningScreen } from "./scanning-screen";
 import { useScanSession } from "./scan-session";
@@ -38,6 +39,7 @@ export function ScanApp({
     takeScroll,
     onFiles,
     loadSample,
+    loadSampleFromPath,
     reset,
     copyClean,
     downloadClean,
@@ -50,13 +52,23 @@ export function ScanApp({
     document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [result, generation, takeScroll]);
 
+  const sampleLoaded = useRef(false);
+  useEffect(() => {
+    if (sampleLoaded.current) return;
+    const sample = new URLSearchParams(window.location.search).get("sample");
+    if (!sample) return;
+    sampleLoaded.current = true;
+    void loadSampleFromPath(sample);
+  }, [loadSampleFromPath]);
+
   const idleHero = hero && !result && !scanning;
 
   return (
-    <div id="scan" className={idleHero ? "px-4 pb-6 pt-12 sm:pt-16" : showModes ? "px-4 pb-12 pt-8" : "px-4 pb-12"}>
+    <div id="scan" className={idleHero ? "px-4 pb-6 pt-6 sm:pt-16" : showModes ? "px-4 pb-12 pt-8" : "px-4 pb-12"}>
       {idleHero ? (
         <div className="mx-auto max-w-3xl text-center">
           <h1 className="text-4xl font-extrabold tracking-tight text-navy sm:text-5xl">{mode.headline}</h1>
+          <PageCredits path={mode.href} />
           <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
             {mode.helper[0]}
             <br />
@@ -103,7 +115,7 @@ export function ScanApp({
               setDragOver(false);
               onFiles(event.dataTransfer.files);
             }}
-            className={`block cursor-pointer rounded-2xl border-2 border-dashed px-6 py-12 text-center transition ${
+            className={`block cursor-pointer rounded-2xl border-2 border-dashed px-6 py-8 text-center transition sm:py-12 ${
               dragOver ? "border-green bg-[#f3fbf6]" : "border-[#c5d0de] bg-[#f7f9fc]"
             }`}
           >

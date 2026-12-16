@@ -10,11 +10,6 @@ export const guideCatalog = [
     summary: "White ink, tiny fonts, transparency, and text that is not painted.",
   },
   {
-    href: "/trojan-horse-prompt-homework",
-    label: "Trojan horse prompts",
-    summary: "A second instruction that rides along inside a homework file.",
-  },
-  {
     href: "/canvas-assignment-hidden-text",
     label: "Canvas assignment files",
     summary: "What survives when you download a Canvas assignment as PDF or DOCX.",

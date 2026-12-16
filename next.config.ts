@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
         destination: "https://checkforme.org/:path*",
         permanent: true,
       },
+      {
+        source: "/trojan-horse-prompt-homework",
+        destination: "/check-assignment-for-hidden-ai-prompt",
+        permanent: true,
+      },
     ];
   },
 };

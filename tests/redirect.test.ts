@@ -11,6 +11,11 @@ describe("production host redirect", () => {
         destination: "https://checkforme.org/:path*",
         permanent: true,
       },
+      {
+        source: "/trojan-horse-prompt-homework",
+        destination: "/check-assignment-for-hidden-ai-prompt",
+        permanent: true,
+      },
     ]);
   });
 });

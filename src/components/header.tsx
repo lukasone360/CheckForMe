@@ -3,8 +3,8 @@ import { Logo, ShieldMark } from "./logo";
 
 const links = [
   { href: "/#how-it-works", label: "How it works" },
+  { href: "/guides", label: "Guides" },
   { href: "/#security", label: "Security" },
-  { href: "/#features", label: "Features" },
   { href: "/about", label: "About" },
 ];
 

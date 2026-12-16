@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { ContactEmail } from "@/components/contact-email";
 import { SiteShell } from "@/components/site-shell";
-import { contentUpdatedLabel } from "@/lib/site";
+import { pageDate } from "@/content/page-dates";
+import { formatContentDate } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -14,7 +15,7 @@ export default function PrivacyPage() {
     <SiteShell>
       <article className="mx-auto max-w-3xl px-4 py-12 text-sm leading-relaxed text-ink">
         <h1 className="text-3xl font-extrabold tracking-tight text-navy">Privacy policy</h1>
-        <p className="mt-2 text-muted">Last updated {contentUpdatedLabel()}.</p>
+        <p className="mt-2 text-muted">Last updated <time dateTime={pageDate("/privacy").updated}>{formatContentDate(pageDate("/privacy").updated)}</time>.</p>
         <div className="mt-8 space-y-4 text-[15px] leading-7 text-[#243246]">
           <p>
             CheckForMe is a file-inspection page. This policy explains what the site can see and what it cannot.

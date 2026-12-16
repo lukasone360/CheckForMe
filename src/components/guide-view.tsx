@@ -1,7 +1,11 @@
 import Link from "next/link";
-import { guideCatalog } from "@/content/guide-catalog";
+import { guideCatalog, type GuideHref } from "@/content/guide-catalog";
 import type { GuideContent } from "@/content/guides/types";
-import { breadcrumbLd, faqPageLd, jsonLd } from "@/lib/structured-data";
+import { pageDate } from "@/content/page-dates";
+import { relatedGuides } from "@/content/related-guides";
+import { PageCredits } from "./page-credits";
+import { Breadcrumbs } from "./breadcrumbs";
+import { articleLd, breadcrumbLd, faqPageLd, jsonLd } from "@/lib/structured-data";
 import { site } from "@/lib/site";
 import { AdSlot } from "./ad-slot";
 import { FaqList } from "./faq-list";
@@ -13,29 +17,47 @@ import { SiteShell } from "./site-shell";
 
 export function GuideView({ guide }: { guide: GuideContent }) {
   const pageUrl = `${site.url}${guide.href}`;
+  const dates = pageDate(guide.href);
   const faqLd = faqPageLd(guide.faq);
   const crumbsLd = breadcrumbLd([
     { name: "Home", item: site.url },
+    { name: "Guides", item: `${site.url}/guides` },
     { name: guide.title, item: pageUrl },
   ]);
-  const related = guideCatalog.filter((item) => item.href !== guide.href);
+  const relatedHrefs = relatedGuides[guide.href as GuideHref] ?? [];
+  const related = relatedHrefs
+    .map((href) => guideCatalog.find((item) => item.href === href))
+    .filter((item): item is (typeof guideCatalog)[number] => Boolean(item));
 
   return (
     <SiteShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(crumbsLd) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLd(
+            articleLd({
+              headline: guide.title,
+              description: guide.description,
+              path: guide.href,
+              published: dates.published,
+              updated: dates.updated,
+            }),
+          ),
+        }}
+      />
       <article className="mx-auto max-w-3xl px-4 pt-12">
-        <nav aria-label="Breadcrumb" className="text-sm text-muted">
-          <ol className="flex flex-wrap items-center gap-2">
-            <li>
-              <Link href="/" className="hover:text-navy">Home</Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li className="text-ink">{guide.label}</li>
-          </ol>
-        </nav>
+        <Breadcrumbs
+          items={[
+            { href: "/", label: "Home" },
+            { href: "/guides", label: "Guides" },
+            { label: guide.label },
+          ]}
+        />
         <p className="mt-4 text-sm font-semibold uppercase tracking-wide text-green-dark">{guide.kicker}</p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-navy sm:text-4xl">{guide.title}</h1>
+        <PageCredits path={guide.href} />
         <p className="mt-4 text-lg leading-relaxed text-muted">
           <RichText text={guide.lede} />
         </p>

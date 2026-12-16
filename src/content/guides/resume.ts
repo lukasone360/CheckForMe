@@ -55,8 +55,8 @@ export const resumeGuide: GuideContent = {
     {
       heading: "False positives on designed résumés",
       paragraphs: [
-        "Designed PDFs are where white text is most often legitimate. White type on a colored shape, a dark sidebar, or a photograph will be reported when the parser treats the background as white. Pull the quote. If it is your name, your section heading, or a short label, keep it. If it is a block of keywords or a sentence talking to an AI, remove it from your copy.",
-        "Tiny type has a similar split. A true one-point keyword line is a finding you should take seriously. A footer with contact details at 8 or 9 points is not in the tiny-font range this scanner uses, which starts under about two points. Low-contrast gray used for a date can be flagged when the gray is extreme. A date you can read comfortably is not the same object as a white paragraph. The quote and the point size in the report are there so you can tell them apart.",
+        "Designed PDFs are where white text is most often legitimate. White type on a dark background is not a warning when the file records that background. If a heading you can already see is quoted, read it before you delete it. If the quote is a block of keywords you cannot see, remove it from your copy. A fictional résumé with a white keyword line is on the [examples page](/examples#resume-keywords).",
+        "Tiny type has a similar split. A true one-point keyword line is a finding you should take seriously. A footer with contact details at 8 or 9 points is not in the tiny-font range this scanner uses, which starts under about two points. Gray type you can still read is not treated as hidden text. A date you can read comfortably is not the same object as a white paragraph. The quote and the point size in the report are there so you can tell them apart.",
       ],
     },
   ],

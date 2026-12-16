@@ -1,7 +1,16 @@
+import Link from "next/link";
 import type { FaqItem } from "@/lib/faq";
 import { RichText } from "./rich-text";
 
-export function FaqList({ items, title = "Questions" }: { items: FaqItem[]; title?: string }) {
+export function FaqList({
+  items,
+  title = "Questions",
+  moreHref,
+}: {
+  items: FaqItem[];
+  title?: string;
+  moreHref?: string;
+}) {
   return (
     <section id="faq" className="mx-auto max-w-3xl px-4 py-16">
       <h2 className="text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">{title}</h2>
@@ -20,6 +29,11 @@ export function FaqList({ items, title = "Questions" }: { items: FaqItem[]; titl
           </details>
         ))}
       </div>
+      {moreHref ? (
+        <p className="mt-4 text-sm">
+          <Link href={moreHref} className="font-semibold text-navy hover:underline">See all FAQs</Link>
+        </p>
+      ) : null}
     </section>
   );
 }
