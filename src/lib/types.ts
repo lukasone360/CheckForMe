@@ -23,9 +23,7 @@ export type SourceKind =
 
 export type FindingType =
   | "white-text"
-  | "low-contrast"
   | "tiny-font"
-  | "small-font"
   | "transparent"
   | "invisible-render"
   | "off-page"
@@ -33,13 +31,14 @@ export type FindingType =
   | "hidden-formatting"
   | "zero-width"
   | "bidi"
-  | "homoglyph"
-  | "prompt-injection"
   | "comment"
   | "metadata"
   | "alt-text"
   | "form-field"
   | "tracked-change";
+
+/** Warnings change the score. Notes are listed so the text can be read, and they do not. */
+export type FindingRole = "warning" | "info";
 
 export type TextRun = {
   text: string;
@@ -50,6 +49,11 @@ export type TextRun = {
   color?: RGB;
   /** Surface behind the text. White when a color is known and no fill is set. */
   background?: RGB;
+  /**
+   * An image sits behind the text, so the page color is not known.
+   * White letters on that image are not treated as hidden.
+   */
+  backgroundUnknown?: boolean;
   /** Opacity of the painted text, 0–1. */
   opacity?: number;
   fontSizePt?: number;
@@ -58,8 +62,8 @@ export type TextRun = {
   /** Word hidden/vanish formatting, when set. */
   hiddenFormatting?: string;
   offPage?: boolean;
-  /** "shape" = painted over later; "behind" = Word behind-document text box. */
-  coverKind?: "shape" | "behind";
+  /** A later shape or image covers this text. */
+  coverKind?: "shape";
   /** Joins with neighboring runs on the same line or paragraph. */
   blockId?: string;
   /** Inserted before this run when rebuilding text. */
@@ -69,10 +73,11 @@ export type TextRun = {
 export type Finding = {
   id: string;
   type: FindingType;
+  role: FindingRole;
   severity: Severity;
   title: string;
   description: string;
-  /** Exact excerpt from the file. */
+  /** Full text from the file, with invisible characters marked. */
   text: string;
   location: string;
   page?: number;
@@ -80,7 +85,7 @@ export type Finding = {
 
 export type TranscriptSegment = {
   text: string;
-  kind: "plain" | "hidden" | "injection";
+  kind: "plain" | "hidden";
 };
 
 export type ScanResult = {
@@ -88,7 +93,7 @@ export type ScanResult = {
   verdictTitle: string;
   verdictDetail: string;
   findings: Finding[];
-  /** Visible wording with concealed runs, invisible characters, and high-confidence trap sentences removed. */
+  /** Visible wording with concealed runs removed and invisible characters stripped. */
   cleanText: string;
   segments: TranscriptSegment[];
   fileName: string;

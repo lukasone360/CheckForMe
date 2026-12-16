@@ -59,7 +59,7 @@ export function HomeSections() {
       <section id="about" className="mx-auto max-w-3xl px-4 pb-4">
         <h2 className="text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">About</h2>
         <p className="mt-4 text-sm leading-relaxed text-muted">
-          CheckForMe is a single-purpose checker run by Pixie Ventures: one job, no account, and a clear answer. It reports what is inside a file so concealed instructions are visible before you paste the document into a chatbot. It does not write the assignment, and a clean verdict is not a guarantee that nothing was missed.
+          CheckForMe is a single-purpose checker run by Pixie Ventures: one job, no account, and a clear answer. It reports hidden text so you can read it before you paste the document somewhere else. It does not write the assignment, and a clean verdict is not a guarantee that nothing was missed.
         </p>
         <p className="mt-3 text-sm">
           <Link href="/about" className="font-semibold text-navy hover:underline">More about how the scan works</Link>

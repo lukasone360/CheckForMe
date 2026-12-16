@@ -5,7 +5,7 @@ import { faqItems } from "@/lib/faq";
 
 export const metadata: Metadata = {
   title: "FAQ",
-  description: "Answers about local scanning, file types, hidden AI traps, and what a clean result means.",
+  description: "Answers about local scanning, file types, hidden text, and what a clean result means.",
   alternates: { canonical: "/faq" },
 };
 

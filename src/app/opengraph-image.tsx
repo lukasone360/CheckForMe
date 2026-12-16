@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "CheckForMe — check an assignment for hidden AI traps";
+export const alt = "CheckForMe — find hidden text in an assignment";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -34,10 +34,10 @@ export default function OpenGraphImage() {
             maxWidth: 980,
           }}
         >
-          Check your assignment for hidden AI traps
+          Check your assignment for hidden text
         </div>
         <div style={{ display: "flex", marginTop: 24, fontSize: 28, color: "#5c6b80" }}>
-          White text, tiny fonts, prompt injections. Files never leave your device.
+          White text, tiny text, invisible characters. Files never leave your device.
         </div>
       </div>
     ),

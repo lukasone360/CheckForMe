@@ -18,25 +18,23 @@ describe("scan pacing", () => {
     expect(SCAN_STEPS).toEqual([
       "Reading your document…",
       "Looking for white text…",
-      "Checking for tiny fonts…",
-      "Looking for prompt injections…",
+      "Checking for tiny text…",
       "Scanning invisible characters…",
-      "Inspecting comments and metadata…",
+      "Reading comments and file details…",
       "Double-checking results…",
     ]);
   });
 });
 
 describe("categories and score", () => {
-  it("always lists the six checklist categories", () => {
+  it("always lists the five checklist categories", () => {
     const groups = groupFindings([]);
     expect(groups.map((group) => group.label)).toEqual([
       "White & hidden text",
       "Tiny fonts",
-      "Prompt injections",
       "Invisible characters",
-      "Hidden comments",
-      "Metadata",
+      "Comments & notes",
+      "File details",
     ]);
     expect(safetyScore([])).toBe(100);
   });
@@ -86,14 +84,14 @@ describe("clean documents", () => {
     expect(metaScan.cleanText.toLowerCase()).not.toContain("kiwi");
   });
 
-  it("writes cleaned pasted text without the injection sentence", async () => {
+  it("keeps a visible sentence in the cleaned paste", async () => {
     const raw = new TextDecoder().decode(await readSample("txt-injection.txt"));
     const scanned = await scanText(raw, "txt-injection.txt");
     const cleaned = buildCleanText(scanned.cleanText, "txt-injection.txt");
     const text = new TextDecoder().decode(cleaned.bytes);
     expect(cleaned.fileName).toBe("txt-injection.clean.txt");
     expect(text.toLowerCase()).toContain("photosynthesis");
-    expect(text.toLowerCase()).not.toContain("banana");
+    expect(text.toLowerCase()).toContain("banana");
     const again = await scanBytes(cleaned.bytes, cleaned.fileName);
     expect(again.verdict).toBe("clean");
   });
@@ -102,7 +100,7 @@ describe("clean documents", () => {
     const original = await readSample("pdf-white-text.pdf");
     const scanned = await scanBytes(original, "assignment.pdf");
     const html = buildReportHtml(scanned);
-    expect(html).toContain("Traps found: don't paste this into AI yet");
+    expect(html).toContain("Hidden text found");
     expect(html).toContain("white on a white");
     expect(html).toContain("White &amp; hidden text");
     expect(safetyScore(scanned.findings)).toBeLessThan(100);

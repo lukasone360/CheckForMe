@@ -122,7 +122,7 @@ export function PdfMetadataTool() {
               <p className="mt-1 text-sm text-muted">
                 {report.fileName}
                 {report.pageCount ? ` · ${report.pageCount} page${report.pageCount === 1 ? "" : "s"}` : ""}
-                {flagged > 0 ? ` · ${flagged} flagged` : " · no instruction-like values"}
+                {flagged > 0 ? ` · ${flagged} with invisible characters` : " · no invisible characters"}
               </p>
             </div>
             <button

@@ -1,8 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
-import { findHomoglyphs, findInvisible, stripInvisible, visualizeInvisible } from "@/lib/unicode";
-import type { HomoglyphHit, InvisibleHit } from "@/lib/unicode";
+import { findInvisible, stripInvisible, visualizeInvisible } from "@/lib/unicode";
+import type { InvisibleHit } from "@/lib/unicode";
 
 const samples = [
   {
@@ -13,10 +13,6 @@ const samples = [
     label: "Bidi override",
     text: "The formula reads \u202Esecret\u202C on the board.",
   },
-  {
-    label: "Homoglyph",
-    text: "The capital of France is P\u0430ris today.",
-  },
 ] as const;
 
 export function InvisibleCharacterTool() {
@@ -25,7 +21,6 @@ export function InvisibleCharacterTool() {
   const [checked, setChecked] = useState<string | null>(null);
 
   const invisible = checked == null ? [] : findInvisible(checked);
-  const homoglyphs = checked == null ? [] : findHomoglyphs(checked);
   const zeroWidth = invisible.filter((hit) => hit.kind === "zero-width");
   const bidi = invisible.filter((hit) => hit.kind === "bidi");
 
@@ -33,7 +28,7 @@ export function InvisibleCharacterTool() {
     <section aria-label="Invisible character check" className="mt-8 rounded-2xl border border-line bg-[#f7f9fc] p-5">
       <h2 className="text-xl font-extrabold tracking-tight text-navy">Check pasted text</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted">
-        Uses the same zero-width, bidi, and homoglyph checks as a file scan. The paste stays in this tab.
+        Uses the same zero-width and bidi checks as a file scan. Direction marks used in Hebrew and Arabic are not flagged. The paste stays in this tab.
       </p>
       <label htmlFor={fieldId} className="mt-4 block text-sm font-semibold text-ink">
         Text to check
@@ -72,17 +67,16 @@ export function InvisibleCharacterTool() {
 
       {checked != null ? (
         <div aria-live="polite" className="mt-5">
-          <dl className="grid grid-cols-3 gap-2 text-center">
+          <dl className="grid grid-cols-2 gap-2 text-center">
             <Count label="Zero-width" value={zeroWidth.length} />
-            <Count label="Bidi controls" value={bidi.length} />
-            <Count label="Homoglyphs" value={homoglyphs.length} />
+            <Count label="Bidi overrides" value={bidi.length} />
           </dl>
-          {invisible.length === 0 && homoglyphs.length === 0 ? (
+          {invisible.length === 0 ? (
             <p className="mt-4 text-sm leading-relaxed text-ink">
-              No zero-width characters, bidi overrides, or homoglyphs found in this paste.
+              No zero-width characters or bidi overrides found in this paste.
             </p>
           ) : (
-            <CharacterTable invisible={invisible} homoglyphs={homoglyphs} source={checked} />
+            <CharacterTable invisible={invisible} source={checked} />
           )}
           <h3 className="mt-5 text-sm font-bold text-navy">With invisible characters marked</h3>
           <p className="mt-2 whitespace-pre-wrap rounded-xl border border-line bg-white px-3 py-3 text-sm leading-relaxed text-ink">
@@ -107,19 +101,11 @@ function Count({ label, value }: { label: string; value: number }) {
   );
 }
 
-function CharacterTable({
-  invisible,
-  homoglyphs,
-  source,
-}: {
-  invisible: InvisibleHit[];
-  homoglyphs: HomoglyphHit[];
-  source: string;
-}) {
+function CharacterTable({ invisible, source }: { invisible: InvisibleHit[]; source: string }) {
   return (
     <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-white">
       <table className="w-full text-left text-sm">
-        <caption className="sr-only">Invisible characters and homoglyphs in the paste</caption>
+        <caption className="sr-only">Invisible characters in the paste</caption>
         <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
           <tr>
             <th scope="col" className="px-3 py-2 font-semibold">Kind</th>
@@ -137,13 +123,6 @@ function CharacterTable({
                 {hit.label} · U+{hit.code.toString(16).toUpperCase().padStart(4, "0")}
                 {hit.insideWord ? " · inside a word" : ""}
               </td>
-              <td className="px-3 py-2 text-muted">{contextAround(source, hit.index)}</td>
-            </tr>
-          ))}
-          {homoglyphs.map((hit, index) => (
-            <tr key={`h-${hit.index}-${index}`} className="border-b border-line last:border-b-0">
-              <th scope="row" className="px-3 py-2 font-semibold text-ink">Homoglyph</th>
-              <td className="px-3 py-2 text-ink">{hit.word}</td>
               <td className="px-3 py-2 text-muted">{contextAround(source, hit.index)}</td>
             </tr>
           ))}

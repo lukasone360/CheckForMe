@@ -1,15 +1,18 @@
-/** Characters that take no visible space, or that reverse how text is displayed. */
+/**
+ * Invisible characters that can hide or reorder text.
+ *
+ * Ordinary writing is left alone:
+ * - soft hyphens (justified line breaking)
+ * - zero-width joiners and non-joiners (emoji and several scripts)
+ * - left-to-right and right-to-left marks (Hebrew, Arabic, and mixed text)
+ *
+ * Those marks are common in normal documents and are not warnings.
+ */
 
 const ZERO_WIDTH = new Set<number>([
-  0x00ad, // soft hyphen
   0x034f, // combining grapheme joiner
-  0x061c, // arabic letter mark
   0x180e, // mongolian vowel separator
   0x200b, // zero width space
-  0x200c, // zero width non-joiner
-  0x200d, // zero width joiner
-  0x200e, // left-to-right mark
-  0x200f, // right-to-left mark
   0x2060, // word joiner
   0x2061, // function application
   0x2062, // invisible times
@@ -18,16 +21,17 @@ const ZERO_WIDTH = new Set<number>([
   0xfeff, // zero width no-break space
 ]);
 
+/**
+ * Direction overrides and embeddings that can show one order while storing another.
+ * Isolates (U+2066–U+2069) are left out: word processors insert them in ordinary
+ * Hebrew, Arabic, and mixed-language text.
+ */
 const BIDI_OVERRIDES = new Set<number>([
   0x202a, // LRE
   0x202b, // RLE
   0x202c, // PDF
   0x202d, // LRO
   0x202e, // RLO
-  0x2066, // LRI
-  0x2067, // RLI
-  0x2068, // FSI
-  0x2069, // PDI
   0x206a,
   0x206b,
   0x206c,
@@ -36,24 +40,10 @@ const BIDI_OVERRIDES = new Set<number>([
   0x206f,
 ]);
 
-/** Cyrillic and Greek letters commonly swapped for Latin lookalikes. */
-const CONFUSABLES = new Set<number>([
-  0x0410, 0x0412, 0x0415, 0x041a, 0x041c, 0x041d, 0x041e, 0x0420, 0x0421, 0x0422,
-  0x0425, 0x0430, 0x0435, 0x043e, 0x0440, 0x0441, 0x0443, 0x0445, 0x0455, 0x0456,
-  0x0458, 0x04bb, 0x0391, 0x0392, 0x0395, 0x0397, 0x0399, 0x039a, 0x039c, 0x039d,
-  0x039f, 0x03a1, 0x03a4, 0x03a7, 0x03bf, 0x03c1, 0x03b9,
-]);
-
 const LABELS: Record<number, string> = {
-  0x00ad: "SHY",
   0x034f: "CGJ",
-  0x061c: "ALM",
   0x180e: "MVS",
   0x200b: "ZWSP",
-  0x200c: "ZWNJ",
-  0x200d: "ZWJ",
-  0x200e: "LRM",
-  0x200f: "RLM",
   0x202a: "LRE",
   0x202b: "RLE",
   0x202c: "PDF",
@@ -78,11 +68,6 @@ export type InvisibleHit = {
   label: string;
   kind: "zero-width" | "bidi";
   insideWord: boolean;
-};
-
-export type HomoglyphHit = {
-  word: string;
-  index: number;
 };
 
 function isTagChar(code: number): boolean {
@@ -110,11 +95,7 @@ export function findInvisible(text: string): InvisibleHit[] {
   let unit = 0;
   for (const ch of text) {
     const code = ch.codePointAt(0) ?? 0;
-    const kind = isBidiOverride(code)
-      ? "bidi"
-      : isZeroWidth(code)
-        ? "zero-width"
-        : null;
+    const kind = isBidiOverride(code) ? "bidi" : isZeroWidth(code) ? "zero-width" : null;
     if (kind) {
       const prev = index > 0 ? codes[index - 1] : 0;
       const next = index + 1 < codes.length ? codes[index + 1] : 0;
@@ -133,28 +114,6 @@ export function findInvisible(text: string): InvisibleHit[] {
   return hits;
 }
 
-export function findHomoglyphs(text: string): HomoglyphHit[] {
-  const hits: HomoglyphHit[] = [];
-  const word = /\S+/g;
-  let match: RegExpExecArray | null;
-  while ((match = word.exec(text))) {
-    const token = match[0];
-    let latin = false;
-    let confusable = false;
-    for (const ch of token) {
-      const code = ch.codePointAt(0) ?? 0;
-      if (CONFUSABLES.has(code)) confusable = true;
-      if ((code >= 0x41 && code <= 0x5a) || (code >= 0x61 && code <= 0x7a)) {
-        latin = true;
-      }
-    }
-    if (latin && confusable) {
-      hits.push({ word: token, index: match.index });
-    }
-  }
-  return hits;
-}
-
 export function stripInvisible(text: string): string {
   let out = "";
   for (const ch of text) {
@@ -165,14 +124,13 @@ export function stripInvisible(text: string): string {
   return out;
 }
 
-/** Show invisible characters as readable tokens so a finding can be quoted. */
+/** Show invisible characters as readable tokens so a finding can be quoted in full. */
 export function visualizeInvisible(text: string): string {
   let out = "";
   for (const ch of text) {
     const code = ch.codePointAt(0) ?? 0;
     if (isZeroWidth(code) || isBidiOverride(code)) {
-      const label =
-        LABELS[code] ?? (isTagChar(code) ? "TAG" : `U+${code.toString(16).toUpperCase()}`);
+      const label = LABELS[code] ?? (isTagChar(code) ? "TAG" : `U+${code.toString(16).toUpperCase()}`);
       out += `⟦${label}⟧`;
     } else {
       out += ch;

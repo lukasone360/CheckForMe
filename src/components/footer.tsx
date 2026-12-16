@@ -10,7 +10,7 @@ export function Footer() {
         <div>
           <Logo compact />
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">
-            A local check for hidden text and prompt traps in homework, résumés, and other files. Scans stay on your device.
+            A local check for hidden text in homework, résumés, and other files. Comments and file details are shown too. Scans stay on your device.
           </p>
         </div>
         <div>
