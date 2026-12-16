@@ -4,10 +4,9 @@ export const MIN_SCAN_MS = 10_000;
 export const SCAN_STEPS = [
   "Reading your document…",
   "Looking for white text…",
-  "Checking for tiny fonts…",
-  "Looking for prompt injections…",
+  "Checking for tiny text…",
   "Scanning invisible characters…",
-  "Inspecting comments and metadata…",
+  "Reading comments and file details…",
   "Double-checking results…",
 ] as const;
 

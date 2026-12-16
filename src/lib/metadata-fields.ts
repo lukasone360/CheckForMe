@@ -1,4 +1,3 @@
-import { findInjections } from "./injection";
 import { findInvisible } from "./unicode";
 
 export type MetadataSource = "Info" | "XMP";
@@ -105,15 +104,8 @@ function fieldKind(name: string): string {
   return name;
 }
 
-/** Flag instruction-like phrasing and invisible characters. Ordinary creator names stay clear. */
+/** Note invisible characters. Ordinary wording, including a subject line, is not judged. */
 export function assessMetadataText(name: string, value: string): { suspicious: boolean; reason: string | null } {
-  const injections = findInjections(value);
-  if (injections.length > 0) {
-    return {
-      suspicious: true,
-      reason: `Instructions in ${fieldKind(name)}: ${injections[0]?.label}.`,
-    };
-  }
   if (findInvisible(value).length > 0) {
     return { suspicious: true, reason: `Invisible characters in ${fieldKind(name)}.` };
   }

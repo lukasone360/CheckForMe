@@ -19,7 +19,7 @@ export default function PdfMetadataPage() {
   const pageUrl = `${site.url}${metadataPage.href}`;
   const related = [
     { href: "/document-checker", label: "Document checker", summary: "Full local scan, with metadata and comments listed first." },
-    { href: "/resume-checker", label: "Résumé checker", summary: "White text, tiny fonts, and prompt injection, listed first." },
+    { href: "/resume-checker", label: "Résumé checker", summary: "White text, tiny text, and invisible characters, listed first." },
     ...guideCatalog.filter((item) =>
       item.href === "/detect-white-text-in-pdf" || item.href === "/detect-hidden-text-in-word",
     ),

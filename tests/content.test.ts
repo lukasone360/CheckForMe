@@ -140,10 +140,10 @@ describe("site helpers", () => {
   });
 
   it("publishes a single updated date", () => {
-    expect(CONTENT_UPDATED).toBe("2026-11-26");
-    expect(contentUpdatedLabel()).toBe("November 26, 2026");
+    expect(CONTENT_UPDATED).toBe("2026-12-16");
+    expect(contentUpdatedLabel()).toBe("December 16, 2026");
     const dates = sitemap().map((entry) => entry.lastModified);
-    expect(dates.every((date) => date instanceof Date && date.toISOString().startsWith("2026-11-26"))).toBe(true);
+    expect(dates.every((date) => date instanceof Date && date.toISOString().startsWith("2026-12-16"))).toBe(true);
   });
 });
 

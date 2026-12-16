@@ -1,7 +1,7 @@
 const DEFAULT_SITE_URL = "https://checkforme.vercel.app";
 
 /** Bump when public pages or legal copy change. Sitemap and legal pages read this. */
-export const CONTENT_UPDATED = "2026-11-26";
+export const CONTENT_UPDATED = "2026-12-16";
 
 /** Public inbox. NEXT_PUBLIC_CONTACT_EMAIL overrides this when set. */
 export const DEFAULT_CONTACT_EMAIL = "hello@checkforme.org";
@@ -35,9 +35,9 @@ export const site = {
   get url() {
     return siteUrl();
   },
-  title: "CheckForMe – Scan your assignment for hidden AI traps",
+  title: "CheckForMe – Find hidden text in an assignment",
   description:
-    "Find white text, tiny fonts, invisible characters, and prompt injections hidden in homework files. PDF and DOCX scans run in your browser — files never leave your device.",
+    "Find white text, tiny text, invisible characters, and hidden formatting in homework files. Comments and file details are shown too. PDF and DOCX scans run in your browser — files never leave your device.",
   get contactEmail() {
     return contactEmail();
   },

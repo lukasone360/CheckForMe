@@ -6,7 +6,7 @@ export const canvasGuide: GuideContent = {
   kicker: "Canvas",
   title: "Hidden text in a Canvas assignment",
   description:
-    "Download a Canvas assignment as PDF or DOCX and scan it locally for white text, comments, and prompt-injection lines. CheckForMe never fetches the Canvas link.",
+    "Download a Canvas assignment as PDF or DOCX and scan it locally for white text, tiny text, comments, and hidden formatting. CheckForMe never fetches the Canvas link.",
   lede: "Canvas shows an assignment in the browser, then hands you a file when you download it. The page and the file are not always the same text. Hidden prompts, white spans, and comments can survive in the download even when the assignment screen looks ordinary. This guide is about inspecting that file on your own computer. CheckForMe does not log into Canvas and does not fetch the link.",
   sections: [
     {
@@ -50,8 +50,8 @@ export const canvasGuide: GuideContent = {
     {
       heading: "False alarms that show up in course files",
       paragraphs: [
-        "Institution templates are full of extra text. A syllabus header, a hidden accessibility style, a logo alt text that describes the college seal in a long sentence, and white “header row” labels in a table that was copied from a web page all occur in real Canvas exports. The scanner is conservative about alt text: long descriptions and injection phrases are listed, short ordinary captions are not. White text is listed because the color is actually white. You still decide whether the quote is a tell or a template.",
-        "Tracked changes are common when an instructor reused last term’s worksheet and deleted a question. The deleted question is still in the DOCX. It may be medium severity even when it is an old question rather than a prompt injection. That is worth seeing, because a model can read the deleted question and answer it. It is not, by itself, evidence that anyone was trying to trick you. The Word guide goes through vanish formatting and tracked changes in more detail.",
+        "Institution templates are full of extra text. A syllabus header, a hidden accessibility style, a logo alt text that describes the college seal in a long sentence, and white “header row” labels in a table that was copied from a web page all occur in real Canvas exports. Comments and image descriptions are listed so you can read them, and they do not change the result. White text is listed when it is white on a light background. You still decide whether the quote is a tell or a template.",
+        "Tracked changes are common when an instructor reused last term’s worksheet and deleted a question. The deleted question is still in the DOCX and is shown as a note, not as a warning. That is worth seeing, because a model can read the deleted question and answer it. It is not, by itself, evidence that anyone was trying to trick you. The Word guide goes through hidden formatting and tracked changes in more detail.",
       ],
     },
   ],
@@ -69,7 +69,7 @@ export const canvasGuide: GuideContent = {
     {
       question: "I only have the rich-text description. What do I scan?",
       answer:
-        "Paste the description into the text box, or print the page to PDF and scan that. Pasted text can show injection phrases and invisible characters. A PDF made from the page can also show white and tiny spans that the HTML was using.",
+        "Paste the description into the text box, or print the page to PDF and scan that. Pasted text can show invisible characters. A PDF made from the page can also show white and tiny spans that the HTML was using.",
     },
     {
       question: "Will instructor comments in SpeedGrader be checked?",

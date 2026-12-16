@@ -136,7 +136,7 @@ export function ScanApp({
               {sampleBusy ? "Loading sample…" : "Try a sample trapped file"}
             </button>
             <p className="mt-2 text-center text-xs leading-relaxed text-muted">
-              A built-in demo PDF with white text, tiny type, a prompt injection, and a zero-width character. It stays in this tab.
+              A built-in demo PDF with white text, tiny text, and an invisible character. It stays in this tab.
             </p>
           </div>
 
@@ -189,8 +189,8 @@ function FeatureCards() {
       icon: <LockIcon />,
     },
     {
-      title: "AI trap detection",
-      body: "Finds hidden prompts, invisible text, and sneaky injections.",
+      title: "Hidden text",
+      body: "Finds white text, tiny text, invisible characters, and hidden formatting.",
       icon: <CheckIcon />,
     },
     {

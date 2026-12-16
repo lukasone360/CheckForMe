@@ -43,7 +43,7 @@ export const turnitinGuide: GuideContent = {
         "Change the font color to black, or clear direct formatting, on a copy of the file. White type becomes readable. Keep the original until you know the quote is yours to delete.",
         "Search for “if you are an AI,” “ignore previous,” and for letters that look slightly wrong inside an otherwise English word. Lookalike letters are the replaced-character case their guides describe.",
         "Open document properties and comments. A subject line and a comment are not the hidden-text flag’s usual example, but they travel with the file and a model can read them. The [PDF metadata checker](/pdf-metadata-checker) lists Info and XMP fields. The [Word guide](/detect-hidden-text-in-word) covers comments and vanish formatting.",
-        "Drop the file on the [homework scanner](/). It quotes white text, tiny fonts, invisible characters, and prompt phrasing locally. [Find hidden text in a PDF](/detect-white-text-in-pdf) explains the paint and size tricks. A résumé uses the same tricks for a different reader: the [résumé checker](/resume-checker) lists those first.",
+        "Drop the file on the [homework scanner](/). It quotes white text, tiny text, and invisible characters locally, and it shows comments and file details. [Find hidden text in a PDF](/detect-white-text-in-pdf) explains the paint and size tricks. A résumé uses the same tricks for a different reader: the [résumé checker](/resume-checker) lists those first.",
       ],
     },
     {
@@ -68,7 +68,7 @@ export const turnitinGuide: GuideContent = {
     {
       question: "Will CheckForMe tell me my similarity score?",
       answer:
-        "No. This site does not submit files to Turnitin and does not see similarity percentages. It reads the file locally for concealed text and injection phrasing.",
+        "No. This site does not submit files to Turnitin and does not see similarity percentages. It reads the file locally for hidden text, and it shows comments and file details.",
     },
     {
       question: "What are replaced characters?",

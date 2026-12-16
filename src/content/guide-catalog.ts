@@ -2,7 +2,7 @@ export const guideCatalog = [
   {
     href: "/check-assignment-for-hidden-ai-prompt",
     label: "Hidden AI prompts",
-    summary: "Phrases aimed at a model, whether you can see them or not.",
+    summary: "How a second line can hide in a homework file, and what a scan can show.",
   },
   {
     href: "/detect-white-text-in-pdf",
@@ -27,12 +27,12 @@ export const guideCatalog = [
   {
     href: "/invisible-character-detector",
     label: "Invisible characters",
-    summary: "Zero-width characters, bidi overrides, and lookalike letters.",
+    summary: "Zero-width characters and bidi overrides. Lookalike letters are not checked.",
   },
   {
     href: "/check-resume-for-hidden-ai-prompt",
     label: "Hidden prompts in a resume",
-    summary: "White keywords and model instructions inside a résumé file.",
+    summary: "White keywords and other hidden text inside a résumé file.",
   },
   {
     href: "/does-resume-prompt-injection-work",

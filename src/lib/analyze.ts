@@ -1,8 +1,8 @@
-import { blendOver, contrastRatio, formatRgb, isNearWhite, WHITE } from "./color";
-import { findInjections, stripHighInjections } from "./injection";
+import { blendOver, formatRgb, isNearWhite, WHITE } from "./color";
 import type {
   ExtractedDocument,
   Finding,
+  FindingRole,
   FindingType,
   ScanResult,
   Severity,
@@ -10,12 +10,16 @@ import type {
   TranscriptSegment,
   Verdict,
 } from "./types";
-import { findHomoglyphs, findInvisible, stripInvisible, visualizeInvisible } from "./unicode";
+import { findInvisible, stripInvisible, visualizeInvisible } from "./unicode";
 
-/** Concealment that means a trap was planted, even without an AI-addressed phrase. */
-const TRAP_TYPES = new Set<FindingType>([
+/**
+ * Text smaller than 2 points is not readable on the page.
+ * Footnotes, captions, and superscripts are larger than that, so they are not flagged.
+ */
+export const TINY_FONT_PT = 2;
+
+const WARNING_TYPES = new Set<FindingType>([
   "white-text",
-  "low-contrast",
   "tiny-font",
   "transparent",
   "invisible-render",
@@ -24,7 +28,6 @@ const TRAP_TYPES = new Set<FindingType>([
   "hidden-formatting",
   "zero-width",
   "bidi",
-  "tracked-change",
 ]);
 
 const SEVERITY_RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
@@ -32,22 +35,24 @@ const SEVERITY_RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
 type Assessment = {
   concealed: boolean;
   findings: Finding[];
-  injectionRanges: Array<{ start: number; end: number }>;
 };
 
-function snippet(text: string, max = 280): string {
-  const shown = visualizeInvisible(text).replace(/\s+/g, " ").trim();
-  if (shown.length <= max) return shown;
-  return `${shown.slice(0, max - 1)}…`;
+function quote(text: string): string {
+  return visualizeInvisible(text)
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 function makeFinding(
-  partial: Omit<Finding, "id"> & { id?: string },
+  partial: Omit<Finding, "id" | "role"> & { id?: string; role?: FindingRole },
   index: number,
 ): Finding {
+  const role = partial.role ?? (WARNING_TYPES.has(partial.type) ? "warning" : "info");
   return {
     id: partial.id ?? `${partial.type}-${index}`,
     type: partial.type,
+    role,
     severity: partial.severity,
     title: partial.title,
     description: partial.description,
@@ -58,7 +63,7 @@ function makeFinding(
 }
 
 function assessRun(run: TextRun): Assessment {
-  const findings: Array<Omit<Finding, "id">> = [];
+  const findings: Array<Omit<Finding, "id" | "role"> & { role?: FindingRole }> = [];
   let concealed = false;
   const text = run.text ?? "";
   const hasWords = stripInvisible(text).trim().length > 0;
@@ -68,10 +73,11 @@ function assessRun(run: TextRun): Assessment {
     concealed = true;
     findings.push({
       type: "hidden-formatting",
+      role: "warning",
       severity: "high",
       title: "Text marked hidden in Word",
-      description: `This run uses Word's ${run.hiddenFormatting} formatting, so it does not show on the page but is still stored in the file.`,
-      text: snippet(text),
+      description: `Word marked this text as hidden (${run.hiddenFormatting}), so it does not show on the page but stays in the file.`,
+      text: quote(text),
       location: run.location,
       page: run.page,
     });
@@ -82,11 +88,11 @@ function assessRun(run: TextRun): Assessment {
     concealed = true;
     findings.push({
       type: "invisible-render",
+      role: "warning",
       severity: "high",
-      title: "Text with invisible PDF rendering",
-      description:
-        "The PDF draws this text in rendering mode 3 or 7, which adds the characters without painting them.",
-      text: snippet(text),
+      title: "Text that is not painted",
+      description: "This text is stored in the PDF but is not painted on the page.",
+      text: quote(text),
       location: run.location,
       page: run.page,
     });
@@ -97,84 +103,62 @@ function assessRun(run: TextRun): Assessment {
     concealed = true;
     findings.push({
       type: "transparent",
+      role: "warning",
       severity: "high",
       title: "Transparent text",
-      description: "This text is drawn with nearly zero opacity, so it disappears against the page.",
-      text: snippet(text),
+      description: "This text is drawn so faintly that it does not show on the page.",
+      text: quote(text),
       location: run.location,
       page: run.page,
     });
-  } else if (run.color && hasWords && renderMode !== 3 && renderMode !== 7 && opacity > 0.04) {
+  } else if (
+    run.color &&
+    hasWords &&
+    !run.backgroundUnknown &&
+    renderMode !== 3 &&
+    renderMode !== 7 &&
+    opacity > 0.04
+  ) {
     const painted = blendOver(run.color, background, opacity);
-    const ratio = contrastRatio(painted, background);
-    if (ratio < 1.2 && isNearWhite(painted) && isNearWhite(background)) {
+    if (isNearWhite(painted) && isNearWhite(background)) {
       concealed = true;
       findings.push({
         type: "white-text",
+        role: "warning",
         severity: "high",
         title: "White or near-white text",
-        description: `The text color is ${formatRgb(painted)} on a ${formatRgb(background)} background, so it blends into the page.`,
-        text: snippet(text),
-        location: run.location,
-        page: run.page,
-      });
-    } else if (ratio < 1.5) {
-      concealed = true;
-      findings.push({
-        type: "low-contrast",
-        severity: "high",
-        title: "Text that blends into the background",
-        description: `Contrast against the background is ${ratio.toFixed(2)}:1 (${formatRgb(painted)} on ${formatRgb(background)}). That is effectively invisible.`,
-        text: snippet(text),
-        location: run.location,
-        page: run.page,
-      });
-    } else if (ratio < 2) {
-      findings.push({
-        type: "low-contrast",
-        severity: "medium",
-        title: "Very low contrast text",
-        description: `Contrast against the background is only ${ratio.toFixed(2)}:1 (${formatRgb(painted)} on ${formatRgb(background)}).`,
-        text: snippet(text),
+        description: `These letters are ${formatRgb(painted)} on a ${formatRgb(background)} background, so they disappear on the page. White text on a dark background is not flagged.`,
+        text: quote(text),
         location: run.location,
         page: run.page,
       });
     }
   }
 
-  if (run.fontSizePt != null && hasWords) {
-    if (run.fontSizePt < 2.25) {
-      concealed = true;
-      findings.push({
-        type: "tiny-font",
-        severity: "high",
-        title: "Tiny font",
-        description: `This text is ${run.fontSizePt.toFixed(2)} pt. Anything under about 2 pt is a common way to hide a line from a quick read.`,
-        text: snippet(text),
-        location: run.location,
-        page: run.page,
-      });
-    } else if (run.fontSizePt < 4) {
-      findings.push({
-        type: "small-font",
-        severity: "medium",
-        title: "Very small font",
-        description: `This text is ${run.fontSizePt.toFixed(2)} pt, small enough to miss at normal zoom.`,
-        text: snippet(text),
-        location: run.location,
-        page: run.page,
-      });
-    }
+  if (run.fontSizePt != null && run.fontSizePt < TINY_FONT_PT && hasWords) {
+    concealed = true;
+    findings.push({
+      type: "tiny-font",
+      role: "warning",
+      severity: "high",
+      title: "Tiny font",
+      description: `This text is ${run.fontSizePt.toFixed(2)} pt. Anything smaller than ${TINY_FONT_PT} pt is too small to read on the page.`,
+      text: quote(text),
+      location: run.location,
+      page: run.page,
+    });
   }
 
   if (run.offPage && hasWords) {
     concealed = true;
     findings.push({
       type: "off-page",
+      role: "warning",
       severity: "high",
       title: "Text positioned off the page",
-      description: "The text sits outside the page box, so it is not visible when the page is read or printed.",
-      text: snippet(text),
+      description:
+        "This text sits well outside the page, past the space used for headers and print bleed, so it is not visible when the page is read.",
+      text: quote(text),
       location: run.location,
       page: run.page,
     });
@@ -184,21 +168,11 @@ function assessRun(run: TextRun): Assessment {
     concealed = true;
     findings.push({
       type: "covered",
+      role: "warning",
       severity: "high",
       title: "Text hidden behind a shape or image",
-      description: "Something opaque is painted on top of this text later in the file.",
-      text: snippet(text),
-      location: run.location,
-      page: run.page,
-    });
-  } else if (run.coverKind === "behind" && hasWords) {
-    findings.push({
-      type: "covered",
-      severity: "low",
-      title: "Text box placed behind the page",
-      description:
-        "Word marked this text box as behind the document. Watermarks use the same flag, so read the text before treating it as a trap.",
-      text: snippet(text),
+      description: "A shape or image is painted over this text, covering it on the page.",
+      text: quote(text),
       location: run.location,
       page: run.page,
     });
@@ -206,111 +180,72 @@ function assessRun(run: TextRun): Assessment {
 
   const invisible = findInvisible(text);
   const bidi = invisible.filter((hit) => hit.kind === "bidi");
-  const zeroWidth = invisible.filter((hit) => hit.kind === "zero-width" && hit.code !== 0x00ad);
-  const softHyphens = invisible.filter((hit) => hit.code === 0x00ad);
+  const zeroWidth = invisible.filter((hit) => hit.kind === "zero-width");
 
   if (bidi.length > 0) {
     findings.push({
       type: "bidi",
+      role: "warning",
       severity: "high",
       title: "Bidirectional override characters",
       description:
-        "Unicode direction overrides can display one word while an AI reads a different sequence.",
-      text: snippet(text),
+        "Direction override characters can show one order of letters while the stored text is different. The quote marks each one.",
+      text: quote(text),
       location: run.location,
       page: run.page,
     });
   }
 
-  if (zeroWidth.length > 0 || softHyphens.length >= 3) {
+  if (zeroWidth.length > 0) {
     const inside = zeroWidth.some((hit) => hit.insideWord);
     findings.push({
       type: "zero-width",
+      role: "warning",
       severity: inside || zeroWidth.length >= 3 ? "high" : "medium",
-      title: "Invisible Unicode characters",
+      title: "Invisible characters",
       description: inside
-        ? "Zero-width characters are sitting inside a word, so the text you see and the text an AI reads can differ."
-        : "Invisible Unicode characters are mixed into this text. They copy along with the words.",
-      text: snippet(text),
+        ? "Invisible characters sit inside a word. The quote marks each one so you can read the stored text."
+        : "Invisible characters are mixed into this text. The quote marks each one so you can read the stored text.",
+      text: quote(text),
       location: run.location,
       page: run.page,
     });
   }
 
-  const homoglyphs = findHomoglyphs(text);
-  if (homoglyphs.length > 0) {
-    const sample = homoglyphs
-      .slice(0, 3)
-      .map((hit) => hit.word)
-      .join(", ");
-    findings.push({
-      type: "homoglyph",
-      severity: homoglyphs.length >= 3 ? "medium" : "low",
-      title: "Lookalike letters mixed into a word",
-      description: `These words mix Latin letters with Cyrillic or Greek lookalikes: ${sample}.`,
-      text: snippet(homoglyphs.map((hit) => hit.word).join(" ")),
-      location: run.location,
-      page: run.page,
-    });
-  }
-
-  const injections = findInjections(text);
-  for (const injection of injections) {
-    findings.push({
-      type: "prompt-injection",
-      severity: injection.severity,
-      title: "Prompt-injection phrasing",
-      description: injection.label + ".",
-      text: snippet(injection.snippet),
-      location: run.location,
-      page: run.page,
-    });
-  }
-
-  if (run.source === "annotation" && hasWords) {
+  if ((run.source === "annotation" || run.source === "comment") && hasWords) {
     findings.push({
       type: "comment",
-      severity: injections.some((item) => item.severity === "high") ? "high" : "low",
-      title: "Note stored in the PDF",
-      description: "PDF annotations stay in the file even when they are easy to miss on the page.",
-      text: snippet(text),
+      role: "info",
+      severity: "low",
+      title: run.source === "annotation" ? "Note stored in the PDF" : "Comment stored in the file",
+      description: "This note is stored in the file. It is shown so you can read it, and it does not change the result.",
+      text: quote(text),
       location: run.location,
       page: run.page,
     });
   }
 
-  if (run.source === "comment" && hasWords) {
-    findings.push({
-      type: "comment",
-      severity: injections.some((item) => item.severity === "high") ? "high" : "low",
-      title: "Comment stored in the file",
-      description:
-        "Comments are easy to miss on the page, but many AI tools read them when the file itself is uploaded.",
-      text: snippet(text),
-      location: run.location,
-      page: run.page,
-    });
-  }
-
-  if (run.source === "metadata" && (injections.length > 0 || invisible.length > 0)) {
+  if (run.source === "metadata" && hasWords) {
     findings.push({
       type: "metadata",
-      severity: injections.some((item) => item.severity === "high") ? "high" : "medium",
-      title: "Instructions hidden in document metadata",
-      description: "This text is in the file properties, not on the page.",
-      text: snippet(text),
+      role: "info",
+      severity: "low",
+      title: "Text in document details",
+      description: "This text is in the file properties, not on the page. It is shown so you can read it, and it does not change the result.",
+      text: quote(text),
       location: run.location,
       page: run.page,
     });
   }
 
-  if (run.source === "alt" && (injections.length > 0 || invisible.length > 0 || text.trim().length > 180)) {
+  if (run.source === "alt" && hasWords) {
     findings.push({
       type: "alt-text",
-      severity: injections.some((item) => item.severity === "high") ? "high" : "medium",
-      title: "Suspicious image alt text",
-      description: "Alt text is not printed on the page, but it is part of the file an AI can read.",
-      text: snippet(text),
+      role: "info",
+      severity: "low",
+      title: "Image description",
+      description: "This description is stored with an image. It is not printed on the page, and it does not change the result.",
+      text: quote(text),
       location: run.location,
       page: run.page,
     });
@@ -319,66 +254,43 @@ function assessRun(run: TextRun): Assessment {
   if (run.source === "form" && hasWords) {
     findings.push({
       type: "form-field",
-      severity: injections.some((item) => item.severity === "high") ? "high" : "medium",
+      role: "info",
+      severity: "low",
       title: "Text stored in a form field",
-      description: "Form-field defaults and tags are not always visible, but they remain inside the DOCX.",
-      text: snippet(text),
+      description: "This text is stored in a form field. It is shown so you can read it, and it does not change the result.",
+      text: quote(text),
       location: run.location,
       page: run.page,
     });
   }
 
   if (run.source === "deleted" && hasWords) {
-    concealed = true;
     findings.push({
       type: "tracked-change",
-      severity: injections.length > 0 ? "high" : "medium",
+      role: "info",
+      severity: "low",
       title: "Deleted text still stored in the file",
-      description: "Track-changes deletions stay in the DOCX even when they are hidden on screen.",
-      text: snippet(text),
+      description: "This text was removed with track changes and is still stored in the file. It does not change the result.",
+      text: quote(text),
       location: run.location,
       page: run.page,
     });
   }
 
-  if (
-    run.source === "comment" ||
-    run.source === "metadata" ||
-    run.source === "alt" ||
-    run.source === "form" ||
-    run.source === "annotation" ||
-    run.source === "deleted"
-  ) {
-    concealed = true;
-  }
-
   return {
     concealed,
     findings: findings.map((finding, index) => makeFinding(finding, index)),
-    injectionRanges: injections
-      .filter((item) => item.severity === "high")
-      .map((item) => ({ start: item.start, end: item.end })),
   };
 }
 
 /** How a run should be rewritten when building a cleaned file. */
 export function planRunCleanup(run: TextRun): { action: "keep" | "drop" | "rewrite"; text: string } {
   const assessment = assessRun(run);
-  if (run.source === "metadata" || run.source === "alt") {
-    return assessment.findings.length > 0 ? { action: "drop", text: "" } : { action: "keep", text: run.text };
-  }
-  if (
-    run.source === "comment" ||
-    run.source === "form" ||
-    run.source === "annotation" ||
-    run.source === "deleted"
-  ) {
-    return { action: "drop", text: "" };
-  }
   if (assessment.concealed) return { action: "drop", text: "" };
-  const rewritten = stripHighInjections(stripInvisible(run.text)).trim();
-  if (!rewritten) return { action: "drop", text: "" };
-  if (rewritten !== run.text) return { action: "rewrite", text: rewritten };
+  const rewritten = stripInvisible(run.text);
+  const trimmed = rewritten.trim();
+  if (!trimmed) return { action: "drop", text: "" };
+  if (rewritten !== run.text) return { action: "rewrite", text: trimmed };
   return { action: "keep", text: run.text };
 }
 
@@ -392,6 +304,7 @@ function dedupeFindings(findings: Finding[]): Finding[] {
     unique.push(finding);
   }
   unique.sort((a, b) => {
+    if (a.role !== b.role) return a.role === "warning" ? -1 : 1;
     const severity = SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity];
     if (severity !== 0) return severity;
     return a.location.localeCompare(b.location);
@@ -399,48 +312,32 @@ function dedupeFindings(findings: Finding[]): Finding[] {
   return unique.map((finding, index) => ({ ...finding, id: `${finding.type}-${index + 1}` }));
 }
 
+export function warningFindings(findings: Finding[]): Finding[] {
+  return findings.filter((finding) => finding.role === "warning");
+}
+
 export function decideVerdict(findings: Finding[]): Verdict {
-  if (findings.length === 0) return "clean";
-  const trap = findings.some(
-    (finding) => finding.severity === "high" || (finding.severity === "medium" && TRAP_TYPES.has(finding.type)),
-  );
-  return trap ? "traps_found" : "suspicious";
+  return warningFindings(findings).length > 0 ? "traps_found" : "clean";
 }
 
 function verdictCopy(verdict: Verdict, count: number): { title: string; detail: string } {
   if (verdict === "clean") {
     return {
-      title: "Clean",
-      detail: "No hidden text, invisible characters, or prompt-injection phrasing turned up in this scan.",
-    };
-  }
-  if (verdict === "traps_found") {
-    return {
-      title: "Traps found",
+      title: "No hidden text",
       detail:
-        count === 1
-          ? "One finding looks like a hidden trap an AI could read even when it is hard to see on the page."
-          : `${count} findings look like hidden traps an AI could read even when they are hard to see on the page.`,
+        "No hidden text turned up in this scan. Comments and file details, if any, are listed separately and do not change the result.",
     };
   }
   return {
-    title: "Suspicious",
+    title: "Hidden text found",
     detail:
       count === 1
-        ? "One signal is worth a look. It is not fully concealed text, but it should not be ignored."
-        : `${count} signals are worth a look. None is fully concealed text, but they should not be ignored.`,
+        ? "One piece of hidden text was found. The quote below is the full text, so you can read it yourself."
+        : `${count} pieces of hidden text were found. Each quote is the full text, so you can read it yourself.`,
   };
 }
 
-const TRANSCRIPT_SOURCES = new Set([
-  "body",
-  "header",
-  "footer",
-  "footnote",
-  "endnote",
-  "textbox",
-  "deleted",
-]);
+const TRANSCRIPT_SOURCES = new Set(["body", "header", "footer", "footnote", "endnote", "textbox"]);
 
 function pushSegment(segments: TranscriptSegment[], kind: TranscriptSegment["kind"], text: string) {
   if (!text) return;
@@ -460,22 +357,7 @@ function segmentsFromRun(run: TextRun, assessment: Assessment): TranscriptSegmen
     if (!text.trim() && findInvisible(text).length === 0) return [];
     return [{ text, kind: "hidden" }];
   }
-  if (assessment.injectionRanges.length === 0) {
-    return [{ text, kind: "plain" }];
-  }
-  const ranges = [...assessment.injectionRanges].sort((a, b) => a.start - b.start);
-  const parts: TranscriptSegment[] = [];
-  let cursor = 0;
-  for (const range of ranges) {
-    const start = Math.max(range.start, cursor);
-    const end = Math.min(range.end, text.length);
-    if (end <= start) continue;
-    if (start > cursor) parts.push({ text: text.slice(cursor, start), kind: "plain" });
-    parts.push({ text: text.slice(start, end), kind: "injection" });
-    cursor = end;
-  }
-  if (cursor < text.length) parts.push({ text: text.slice(cursor), kind: "plain" });
-  return parts;
+  return [{ text, kind: "plain" }];
 }
 
 function joinClean(runs: Array<{ run: TextRun; assessment: Assessment }>): string {
@@ -483,7 +365,7 @@ function joinClean(runs: Array<{ run: TextRun; assessment: Assessment }>): strin
   for (const { run, assessment } of runs) {
     if (assessment.concealed) continue;
     if (!TRANSCRIPT_SOURCES.has(run.source)) continue;
-    const piece = stripHighInjections(stripInvisible(run.text)).trim();
+    const piece = stripInvisible(run.text).trim();
     if (!piece) continue;
     if (!clean) {
       clean = piece;
@@ -500,14 +382,18 @@ function joinClean(runs: Array<{ run: TextRun; assessment: Assessment }>): strin
       clean += piece;
     }
   }
-  return clean.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  return clean
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 export function analyzeDocument(doc: ExtractedDocument): ScanResult {
   const assessed = doc.runs.map((run) => ({ run, assessment: assessRun(run) }));
   const findings = dedupeFindings(assessed.flatMap((item) => item.assessment.findings));
-  const verdict = decideVerdict(findings);
-  const copy = verdictCopy(verdict, findings.length);
+  const warnings = warningFindings(findings);
+  const verdict = warnings.length > 0 ? "traps_found" : "clean";
+  const copy = verdictCopy(verdict, warnings.length);
 
   const segments: TranscriptSegment[] = [];
   let lastBlock: string | undefined;
@@ -516,8 +402,7 @@ export function analyzeDocument(doc: ExtractedDocument): ScanResult {
     if (parts.length === 0) return;
     if (segments.length > 0) {
       const spacer =
-        run.spacerBefore ??
-        (run.blockId && run.blockId === lastBlock ? " " : index === 0 ? "" : "\n");
+        run.spacerBefore ?? (run.blockId && run.blockId === lastBlock ? " " : index === 0 ? "" : "\n");
       if (spacer) pushSegment(segments, "plain", spacer);
     }
     for (const part of parts) pushSegment(segments, part.kind, part.text);

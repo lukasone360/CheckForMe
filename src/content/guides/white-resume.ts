@@ -11,7 +11,7 @@ export const whiteResumeGuide: GuideContent = {
   cta: {
     href: "/resume-checker",
     label: "Open the résumé checker",
-    text: "The résumé checker reads the PDF or DOCX in your browser and lists white text, tiny fonts, and prompt injection first. The file is not uploaded.",
+    text: "The résumé checker reads the PDF or DOCX in your browser and lists white text, tiny text, and invisible characters first. The file is not uploaded.",
   },
   sections: [
     {
@@ -48,13 +48,13 @@ export const whiteResumeGuide: GuideContent = {
         "Select all and paste into a plain editor. Compare the paste with the page. Extra lines are the finding, whether they were white or tiny.",
         "On a copy, set the font color to black. White runs appear. In Word, show hidden text and read document properties. A subject or keyword field can hold the same block without any white paint. The [PDF metadata checker](/pdf-metadata-checker) lists those fields for a PDF.",
         "Search for tools you have not used and for “ignore previous” or “if you are an AI.”",
-        "Drop the file on the [résumé checker](/resume-checker). White and near-white ink, tiny fonts, and injection phrasing are listed first, with the quote and the page position. Delete a block from your copy only when the quote is text you did not mean to send.",
+        "Drop the file on the [résumé checker](/resume-checker). White and near-white ink and tiny text are listed first, with the full quote and the page position. Delete a block from your copy only when the quote is text you did not mean to send.",
       ],
     },
     {
       heading: "What to keep",
       paragraphs: [
-        "Designed résumés use white type on purpose. A name on a navy bar, a section label on a photograph, a short caption reversed out of a color block: those are visible to a person looking at the page and white in the file. The scanner often assumes a white background when it cannot see the bar, so it reports them. Read the quote. If you can see those words on the colored shape, keep them. Do not “clean” your name off the résumé to empty a report.",
+        "Designed résumés use white type on purpose. A name on a navy bar, a section label on a color block, a short caption reversed out of a dark shape: those are visible to a person looking at the page and white in the file. The scan compares the letters with that shape, so a name you can see is not a warning. Do not “clean” your name off the résumé to empty a report.",
         "A visible skills section is also fine. Black type that lists tools you use is the ordinary way to be found by a keyword search. The problem is the invisible copy, especially when it lists tools you do not use. Leave the honest line. Remove the hidden one. The checker does not rewrite bullets or rank you against a posting. A clean result means these checks did not fire. It does not mean the résumé will be read kindly, and it does not mean you should add a quieter version of the same block.",
       ],
     },

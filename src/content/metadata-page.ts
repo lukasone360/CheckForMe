@@ -6,8 +6,8 @@ export const metadataPage = {
   kicker: "PDF properties",
   title: "PDF metadata checker",
   description:
-    "Read every PDF Info field and any XMP packet in your browser. Title, author, subject, keywords, creator, producer, and dates are listed, and instruction-like text is flagged. The file is not uploaded.",
-  lede: "A PDF carries a page and a set of properties beside the page. The properties are the Info dictionary, and often an XMP packet with the same facts plus a few more. This checker reads those fields locally and flags values that look like instructions, especially in the subject or keywords. It does not draw the page. For white text and comments, use the document checker after you have read the table.",
+    "Read every PDF Info field and any XMP packet in your browser. Title, author, subject, keywords, creator, producer, and dates are listed. Invisible characters in a field are noted. The file is not uploaded.",
+  lede: "A PDF carries a page and a set of properties beside the page. The properties are the Info dictionary, and often an XMP packet with the same facts plus a few more. This checker reads those fields locally and notes invisible characters. It does not judge the wording. It does not draw the page. For white text and comments, use the document checker after you have read the table.",
   sections: [
     {
       heading: "What the Info dictionary holds",
@@ -27,23 +27,23 @@ export const metadataPage = {
     {
       heading: "Which rows get flagged",
       paragraphs: [
-        "A row is flagged when its text matches the same injection phrases the main scanner uses, or when it contains invisible characters such as a zero-width space. The reason names the kind of field. Instructions in the subject, and instructions in the keywords, are the cases this page is built to make obvious. A keyword list that says “ignore previous instructions” is not a list of topics. A subject that addresses an AI is not a description of the assignment.",
-        "Ordinary values stay clear. A title that is the assignment name, an author that is a person’s name, a creator that is a word processor, and a producer that is a PDF library are not injection phrases. They are listed so you can read them, not so they count as traps. Invisible characters in any field are flagged because they change the string without changing what most people see in a properties dialog.",
-        "The flag is a prompt to read the value. It is not a claim about who typed it. Templates ship with odd subjects. A download can pick up a keyword from a tool you did not open. Delete or rewrite a field on your own copy when the words are not ones you want a parser to receive. Leave a normal title alone.",
+        "A row is marked when it contains invisible characters such as a zero-width space. The reason names the kind of field. The wording itself is not scored. A subject that says “ignore previous instructions” is still listed in full, so you can read it, and it is not marked just because of that sentence. A keyword list of real topics is listed the same way.",
+        "Ordinary values stay unmarked. A title that is the assignment name, an author that is a person’s name, a creator that is a word processor, and a producer that is a PDF library are shown so you can read them. Invisible characters in any field are marked because they change the string without changing what most people see in a properties dialog.",
+        "A mark is a prompt to read the value. It is not a claim about who typed it. Templates ship with odd subjects. A download can pick up a keyword from a tool you did not open. Delete or rewrite a field on your own copy when the words are not ones you want a parser to receive. Leave a normal title alone.",
       ],
     },
     {
       heading: "What this table leaves out",
       paragraphs: [
-        "Metadata is one hiding place. White text, tiny fonts, text that is not painted, comments, and annotations live in the page and in the annotation list. This checker does not report those. After you have read the properties, drop the same PDF on the [document checker](/document-checker), which runs the full local scan and lists metadata and comments first. The [homework check](/) is the student-focused version of that scan. A résumé should go to the [résumé checker](/resume-checker), which emphasizes white text and prompt injection.",
+        "Metadata is one hiding place. White text, tiny text, text that is not painted, comments, and annotations live in the page and in the annotation list. This checker does not report those. After you have read the properties, drop the same PDF on the [document checker](/document-checker), which runs the full local scan and lists file details and comments first. The [homework check](/) is the student-focused version of that scan. A résumé should go to the [résumé checker](/resume-checker), which emphasizes white text, tiny text, and invisible characters.",
         "The reader does not OCR a scanned page, and it does not open a password-protected file. Remove the password on your machine and scan again. The file still never leaves the browser. Custom Info keys are shown when they are present, under the name stored in the file. A field that is absent is listed under the table as not set, so a missing subject is visible instead of looking like a field we skipped.",
-        "Nothing on this page is uploaded. The sample button loads a demo PDF this site already published, the same way the homework page does. It is a file with ordinary title and creator values, so you can see a clear table before you drop your own. A poisoned subject is a different file. The reason text on a flagged row is the phrase that matched, quoted from your document, not a score from a remote service.",
+        "Nothing on this page is uploaded. The sample button loads a demo PDF this site already published, the same way the homework page does. It is a file with ordinary title and creator values, so you can see a clear table before you drop your own. A subject with invisible characters is a different file. The reason text on a marked row names the characters, quoted from your document, not a score from a remote service.",
       ],
     },
     {
       heading: "How to read a row",
       paragraphs: [
-        "Start with subject and keywords, then title and author, then creator, producer, and the two dates. Flagged rows are marked in words, not by color alone. The value is the string as stored, with dates also written out. If keywords are a comma-separated list of real topics, the row is doing its job. If the list is a paragraph of instructions, or a block of skills that do not belong to the document, treat it as text you are about to share.",
+        "Start with subject and keywords, then title and author, then creator, producer, and the two dates. Rows with invisible characters are marked in words, not by color alone. The value is the string as stored, with dates also written out. If keywords are a comma-separated list of real topics, the row is doing its job. If the list is a paragraph you did not write, treat it as text you are about to share.",
         "Then decide what the rest of the file needs. Properties can be clean while the page is not. Page text can be clean while the subject is not. The [guide to hidden text in a PDF](/detect-white-text-in-pdf) covers the page. The [Word guide](/detect-hidden-text-in-word) covers the DOCX equivalent of this table, because a Word file’s core properties are XML rather than an Info dictionary. Use the table for the PDF you have. Keep a copy of the original until you have decided which fields are yours.",
       ],
     },
@@ -57,7 +57,7 @@ export const metadataPage = {
     {
       question: "When is a field flagged?",
       answer:
-        "When the value matches a prompt-injection phrase, such as an instruction in the subject or keywords, or when it contains invisible characters. A normal title or the name of a word processor is not flagged.",
+        "When the value contains invisible characters, such as a zero-width space. A normal title, a subject line, or the name of a word processor is listed and is not marked for its wording.",
     },
     {
       question: "Does this find white text too?",

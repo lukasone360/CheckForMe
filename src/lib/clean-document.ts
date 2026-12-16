@@ -267,19 +267,19 @@ export function buildReportHtml(
   const verdict =
     options?.verdictLabel ??
     (result.verdict === "clean"
-      ? "Looks clean, safe to paste"
+      ? "No hidden text found"
       : result.verdict === "suspicious"
-        ? "Suspicious: review these signals before you paste"
-        : "Traps found: don't paste this into AI yet");
+        ? "Review these signals"
+        : "Hidden text found");
   const rows = groups
     .map((group) => {
       const items =
         group.findings.length === 0
-          ? "<p>Clean</p>"
+          ? `<p>${group.tone === "info" ? "None" : "Clean"}</p>`
           : group.findings
               .map(
                 (finding: Finding) =>
-                  `<li><blockquote>${escapeHtml(finding.text)}</blockquote><p>${escapeHtml(finding.location)} · ${escapeHtml(finding.severity)}</p></li>`,
+                  `<li><blockquote>${escapeHtml(finding.text)}</blockquote><p>${escapeHtml(finding.location)}${group.tone === "info" ? " · note" : ""}</p></li>`,
               )
               .join("");
       return `<section><h2>${escapeHtml(group.label)}</h2>${group.findings.length ? `<ul>${items}</ul>` : items}</section>`;
@@ -306,7 +306,7 @@ export function buildReportHtml(
   <p class="verdict">${escapeHtml(verdict)}</p>
   ${rows}
   <h2>Cleaned text</h2>
-  <pre>${escapeHtml(result.cleanText || "(nothing left after removing traps)")}</pre>
+  <pre>${escapeHtml(result.cleanText || "(nothing left after removing hidden text)")}</pre>
 </body>
 </html>`;
 }

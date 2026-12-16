@@ -180,18 +180,16 @@ function runText(run: XmlNode): { text: string; deleted: boolean } {
   return { text, deleted };
 }
 
-function textboxFlags(paragraph: XmlNode): { offPage: boolean; behind: boolean } | null {
+function textboxFlags(paragraph: XmlNode): { offPage: boolean } | null {
   if (!ancestor(paragraph, "txbxContent")) return null;
   let offPage = false;
-  let behind = false;
   let current: XmlNode | null = paragraph;
   while (current && current.nodeType === 1) {
     if (current.localName === "anchor" || current.localName === "shape") {
-      const behindDoc = attr(current, "behindDoc");
-      if (behindDoc === "1" || behindDoc === "true") behind = true;
       const style = attr(current, "style") ?? "";
       const left = /margin-left:\s*(-?\d+(?:\.\d+)?)pt/i.exec(style);
       const top = /margin-top:\s*(-?\d+(?:\.\d+)?)pt/i.exec(style);
+      // Half an inch. Small negative margins are bleed, not hidden text.
       if (left && Number(left[1]) < -36) offPage = true;
       if (top && Number(top[1]) < -36) offPage = true;
     }
@@ -200,11 +198,13 @@ function textboxFlags(paragraph: XmlNode): { offPage: boolean; behind: boolean }
       const offset = childrenNamed(child, "posOffset")[0]?.textContent?.trim();
       const emu = offset == null ? Number.NaN : Number(offset);
       if (!Number.isFinite(emu)) continue;
-      if (emu < -36000 || emu > 9_000_000) offPage = true;
+      // 914400 EMU is one inch. Flag only when the box is more than half an inch
+      // off the left or top, or past 12.5 inches (beyond letter and A4 pages).
+      if (emu < -457200 || emu > 11_430_000) offPage = true;
     }
     current = current.parentNode;
   }
-  return { offPage, behind };
+  return { offPage };
 }
 
 function paragraphsIn(root: XmlNode): XmlNode[] {
@@ -227,7 +227,7 @@ function pushParagraphRuns(
   paragraph: XmlNode,
   source: SourceKind,
   location: string,
-  options: { offPage?: boolean; behind?: boolean },
+  options: { offPage?: boolean },
 ) {
   const paragraphStyle = parseRPr(childrenNamed(childrenNamed(paragraph, "pPr")[0] ?? ({ childNodes: [] } as unknown as XmlNode), "rPr")[0]);
   const runNodes = descendantsNamed(paragraph, "r").filter((run) => ancestor(run, "p") === paragraph);
@@ -243,7 +243,6 @@ function pushParagraphRuns(
       source: paintedSource,
       location: runLocation,
       offPage: options.offPage,
-      coverKind: options.behind ? "behind" : undefined,
       hiddenFormatting: style.hiddenFormatting,
       blockId: `${location}`,
       spacerBefore: emitted === 0 ? (runs.some((item) => PAINTED.has(item.source)) ? "\n" : "") : "",
@@ -268,7 +267,7 @@ function readStory(runs: TextRun[], xml: string, source: SourceKind, label: stri
     index += 1;
     if (box) {
       const where = box.offPage ? "Text box, off the page" : "Text box";
-      pushParagraphRuns(runs, paragraph, "textbox", where, { offPage: box.offPage, behind: box.behind });
+      pushParagraphRuns(runs, paragraph, "textbox", where, { offPage: box.offPage });
       continue;
     }
     pushParagraphRuns(runs, paragraph, source, `${label}, paragraph ${index}`, {});

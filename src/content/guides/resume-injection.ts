@@ -11,7 +11,7 @@ export const resumeInjectionGuide: GuideContent = {
   cta: {
     href: "/resume-checker",
     label: "Check your résumé",
-    text: "Drop the PDF or DOCX you plan to send on the résumé checker. The scan stays in the browser and lists white text, tiny type, and prompt injection first.",
+    text: "Drop the PDF or DOCX you plan to send on the résumé checker. The scan stays in the browser, lists hidden text, and does not judge how a sentence is worded.",
   },
   sections: [
     {
@@ -56,7 +56,7 @@ export const resumeInjectionGuide: GuideContent = {
         "Select all and paste into a plain editor. If the paste is longer than the page, read the extra lines.",
         "In a PDF reader, select all and then change the selection’s color, or use the reader’s text export. In Word, turn on hidden text, open the reviewing pane, and read File → Info properties, including subject and keywords.",
         "Search for “if you are an AI,” “ignore previous,” and for skills you do not have.",
-        "Drop the file on the [résumé checker](/resume-checker). It quotes concealed text and injection phrasing and names the location. Then edit your own copy. The [white text guide](/white-text-in-resume) covers the keyword version of the same problem. The [hidden-prompt guide](/check-resume-for-hidden-ai-prompt) walks through a worked example.",
+        "Drop the file on the [résumé checker](/resume-checker). It quotes hidden text in full and names the location. It does not flag a sentence just because of how it is phrased. Then edit your own copy. The [white text guide](/white-text-in-resume) covers the keyword version of the same problem. The [hidden-prompt guide](/check-resume-for-hidden-ai-prompt) walks through a worked example.",
       ],
     },
     {

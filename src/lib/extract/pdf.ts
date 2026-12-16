@@ -21,7 +21,7 @@ type GState = {
   leading: number;
 };
 
-type Paint = { rect: Rect; opacity: number; order: number };
+type Paint = { rect: Rect; opacity: number; order: number; color: RGB | null };
 type Draft = TextRun & { order: number; x: number; y: number; width: number; height: number };
 
 const IDENTITY: Mat = [1, 0, 0, 1, 0, 0];
@@ -137,6 +137,29 @@ function intersectionArea(a: Rect, b: Rect): number {
   const width = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
   const height = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   return width * height;
+}
+
+function containsPoint(rect: Rect, point: Point): boolean {
+  return point.x >= rect.x && point.x <= rect.x + rect.w && point.y >= rect.y && point.y <= rect.y + rect.h;
+}
+
+/**
+ * Half an inch. Headers, clipping, and typical print bleed (about 9–18 pt) stay inside
+ * this margin. Text has to sit clearly past it before it counts as off the page.
+ */
+const OFF_PAGE_MARGIN_PT = 36;
+
+function clearlyOffPage(text: Rect, page: Rect): boolean {
+  const expanded: Rect = {
+    x: page.x - OFF_PAGE_MARGIN_PT,
+    y: page.y - OFF_PAGE_MARGIN_PT,
+    w: page.w + OFF_PAGE_MARGIN_PT * 2,
+    h: page.h + OFF_PAGE_MARGIN_PT * 2,
+  };
+  const area = Math.max(text.w * text.h, 1);
+  const onPage = intersectionArea(text, page) / area;
+  const inMargin = intersectionArea(text, expanded) / area;
+  return onPage < 0.2 && inMargin < 0.5;
 }
 
 function assetUrl(relative: string): string {
@@ -270,12 +293,7 @@ async function extractPage(
       w: Math.max(width, 1),
       h: Math.max(fontSize, 1),
     };
-    const center = { x: visual.x + visual.w / 2, y: visual.y + visual.h / 2 };
-    const offPage =
-      center.x < pageBox.x - 2 ||
-      center.y < pageBox.y - 2 ||
-      center.x > pageBox.x + pageBox.w + 2 ||
-      center.y > pageBox.y + pageBox.h + 2;
+    const offPage = clearlyOffPage(visual, pageBox);
 
     drafts.push({
       order,
@@ -447,6 +465,7 @@ async function extractPage(
           rect: transformRect(pending, state.ctm),
           opacity: state.fillOpacity,
           order: index,
+          color: state.fill,
         });
       }
       pending = null;
@@ -463,6 +482,7 @@ async function extractPage(
         rect: transformRect({ x: 0, y: 0, w: 1, h: 1 }, state.ctm),
         opacity: state.fillOpacity,
         order: index,
+        color: null,
       });
       continue;
     }
@@ -473,16 +493,34 @@ async function extractPage(
   for (const draft of drafts) {
     const textRect = { x: draft.x, y: draft.y, w: draft.width, h: draft.height };
     const textArea = Math.max(textRect.w * textRect.h, 1);
+    const center = { x: textRect.x + textRect.w / 2, y: textRect.y + textRect.h / 2 };
+    let backgroundPaint: Paint | null = null;
     for (const paint of paints) {
-      if (paint.order <= draft.order) continue;
       if (paint.opacity < 0.85) continue;
-      if (paint.rect.h < 2.5 || paint.rect.w < 2.5) continue;
-      if (paint.rect.w * paint.rect.h > pageArea * 0.85) continue;
       const overlap = intersectionArea(textRect, paint.rect) / textArea;
-      if (overlap >= 0.55) {
-        draft.coverKind = "shape";
-        break;
+      const hits = containsPoint(paint.rect, center) || overlap >= 0.5;
+      if (!hits) continue;
+      if (paint.order < draft.order) {
+        if (!backgroundPaint || paint.order > backgroundPaint.order) backgroundPaint = paint;
+        continue;
       }
+      // Rules, underlines, and page-sized washes are not a cover. A cover has to
+      // sit on top of the letters and hide most of them.
+      if (paint.rect.h < 8 || paint.rect.w < 8) continue;
+      if (paint.rect.w * paint.rect.h > pageArea * 0.45) continue;
+      if (paint.opacity < 0.9) continue;
+      if (!containsPoint(paint.rect, center)) continue;
+      if (overlap < 0.85) continue;
+      draft.coverKind = "shape";
+    }
+    if (backgroundPaint?.color) {
+      draft.background = backgroundPaint.color;
+      draft.backgroundUnknown = false;
+    } else if (backgroundPaint) {
+      draft.backgroundUnknown = true;
+    } else {
+      draft.background = WHITE;
+      draft.backgroundUnknown = false;
     }
   }
 
@@ -608,6 +646,7 @@ export async function extractPdf(data: Uint8Array, fileName: string): Promise<Ex
           page: draft.page,
           color: draft.color,
           background: draft.background,
+          backgroundUnknown: draft.backgroundUnknown,
           opacity: draft.opacity,
           fontSizePt: draft.fontSizePt,
           renderMode: draft.renderMode,

@@ -1,58 +1,46 @@
 import type { Finding, FindingType, Severity } from "./types";
 
-export type CategoryId =
-  | "hidden-text"
-  | "tiny"
-  | "injection"
-  | "invisible"
-  | "comments"
-  | "metadata";
+export type CategoryId = "hidden-text" | "tiny" | "invisible" | "comments" | "metadata";
+
+export type CategoryTone = "warning" | "info";
 
 export type CategoryDefinition = {
   id: CategoryId;
   label: string;
+  tone: CategoryTone;
   types: FindingType[];
 };
 
-/** Every results page lists these six, even when a category is clean. */
+/** Results list these five. Warning rows affect the score. Note rows do not. */
 export const CATEGORIES: CategoryDefinition[] = [
   {
     id: "hidden-text",
     label: "White & hidden text",
-    types: [
-      "white-text",
-      "low-contrast",
-      "transparent",
-      "invisible-render",
-      "off-page",
-      "covered",
-      "hidden-formatting",
-      "tracked-change",
-    ],
+    tone: "warning",
+    types: ["white-text", "transparent", "invisible-render", "off-page", "covered", "hidden-formatting"],
   },
   {
     id: "tiny",
     label: "Tiny fonts",
-    types: ["tiny-font", "small-font"],
-  },
-  {
-    id: "injection",
-    label: "Prompt injections",
-    types: ["prompt-injection"],
+    tone: "warning",
+    types: ["tiny-font"],
   },
   {
     id: "invisible",
     label: "Invisible characters",
-    types: ["zero-width", "bidi", "homoglyph"],
+    tone: "warning",
+    types: ["zero-width", "bidi"],
   },
   {
     id: "comments",
-    label: "Hidden comments",
-    types: ["comment", "alt-text", "form-field"],
+    label: "Comments & notes",
+    tone: "info",
+    types: ["comment", "alt-text", "form-field", "tracked-change"],
   },
   {
     id: "metadata",
-    label: "Metadata",
+    label: "File details",
+    tone: "info",
     types: ["metadata"],
   },
 ];
@@ -60,6 +48,7 @@ export const CATEGORIES: CategoryDefinition[] = [
 export type CategoryGroup = {
   id: CategoryId;
   label: string;
+  tone: CategoryTone;
   findings: Finding[];
 };
 
@@ -71,13 +60,17 @@ export function groupFindings(findings: Finding[], order?: readonly CategoryId[]
   return ordered.map((category) => ({
     id: category.id,
     label: category.label,
+    tone: category.tone,
     findings: findings.filter((finding) => category.types.includes(finding.type)),
   }));
 }
 
-/** 100 is clean. Each finding pulls the score down by severity. */
+/** 100 is clean. Only hidden-text warnings pull the score down. Notes do not. */
 export function safetyScore(findings: Finding[]): number {
-  const penalty = findings.reduce((sum, finding) => sum + SEVERITY_PENALTY[finding.severity], 0);
+  const penalty = findings.reduce((sum, finding) => {
+    if (finding.role !== "warning") return sum;
+    return sum + SEVERITY_PENALTY[finding.severity];
+  }, 0);
   return Math.max(0, Math.min(100, 100 - penalty));
 }
 

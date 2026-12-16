@@ -18,7 +18,7 @@ export default function TermsPage() {
         <p className="mt-2 text-sm text-muted">Last updated {contentUpdatedLabel()}.</p>
         <div className="mt-8 space-y-4 text-[15px] leading-7 text-[#243246]">
           <p>
-            CheckForMe lets you inspect a file for concealed text and prompt-injection phrasing. By using the site you agree to these terms.
+            CheckForMe lets you inspect a file for hidden text, and shows comments and file details. By using the site you agree to these terms.
           </p>
           <h2 className="pt-4 text-xl font-bold text-navy">What the tool is</h2>
           <p>

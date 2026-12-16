@@ -37,18 +37,19 @@ export function ResultsView({
   emphasisNote: string | null;
 }) {
   const groups = groupFindings(result.findings, categoryOrder);
+  const warnings = result.findings.filter((finding) => finding.role === "warning");
   const score = safetyScore(result.findings);
   const tone = scoreTone(score);
   const verdictLabel = verdictLabels[result.verdict];
   const [openId, setOpenId] = useState<string | null>(groups.find((group) => group.findings.length > 0)?.id ?? null);
   const [preview, setPreview] = useState<Finding | null>(null);
-  const trapCount = result.findings.length;
+  const trapCount = warnings.length;
   const caption =
     result.verdict === "clean"
-      ? "No traps found"
+      ? "No hidden text"
       : result.verdict === "suspicious"
         ? `${trapCount} signal${trapCount === 1 ? "" : "s"} to review`
-        : `${trapCount} trap${trapCount === 1 ? "" : "s"} found`;
+        : `${trapCount} hidden item${trapCount === 1 ? "" : "s"} found`;
 
   return (
     <div id="results" className="mx-auto w-full max-w-3xl scroll-mt-24 px-1 py-6 sm:py-10">
@@ -143,6 +144,7 @@ function CategoryRow({
   onShow: (finding: Finding) => void;
 }) {
   const found = group.findings.length > 0;
+  const note = group.tone === "info";
   return (
     <li className="border-b border-line last:border-b-0">
       {found ? (
@@ -152,27 +154,33 @@ function CategoryRow({
           onClick={onToggle}
           className="flex w-full items-center gap-4 px-5 py-5 text-left hover:bg-mist sm:px-6"
         >
-          <AlertIcon />
+          {note ? <NoteIcon /> : <AlertIcon />}
           <span className="flex-1 text-base font-semibold text-ink">{group.label}</span>
-          <span className="text-sm font-semibold text-danger">Found ({group.findings.length})</span>
+          <span className={`text-sm font-semibold ${note ? "text-muted" : "text-danger"}`}>
+            {note ? `Shown (${group.findings.length})` : `Found (${group.findings.length})`}
+          </span>
           <Chevron open={open} />
         </button>
       ) : (
         <div className="flex items-center gap-4 px-5 py-5 sm:px-6">
-          <CheckBubble />
+          {note ? <NoteIcon muted /> : <CheckBubble />}
           <span className="flex-1 text-base font-semibold text-ink">{group.label}</span>
-          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-green-dark">
-            Clean
-            <CheckBubble small />
-          </span>
+          {note ? (
+            <span className="text-sm font-semibold text-muted">None</span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-green-dark">
+              Clean
+              <CheckBubble small />
+            </span>
+          )}
         </div>
       )}
       {found && open ? (
         <div className="space-y-4 bg-[#f8fafc] px-5 py-5 sm:px-6">
           {group.findings.map((finding) => (
             <article key={finding.id} className="rounded-xl border border-line bg-white px-4 py-4">
-              <blockquote className="text-base leading-relaxed text-ink">
-                <span className="mr-1 font-serif text-xl text-danger" aria-hidden="true">“</span>
+              <blockquote className="whitespace-pre-wrap break-words text-base leading-relaxed text-ink">
+                <span className={`mr-1 font-serif text-xl ${note ? "text-muted" : "text-danger"}`} aria-hidden="true">“</span>
                 {finding.text}
               </blockquote>
               <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -346,6 +354,20 @@ function CheckBubble({ small = false }: { small?: boolean }) {
     <span className={`inline-flex items-center justify-center rounded-full bg-[#e7f8ee] text-green-dark ${small ? "h-5 w-5" : "h-7 w-7"}`} aria-hidden="true">
       <svg viewBox="0 0 16 16" className={small ? "h-3 w-3" : "h-4 w-4"} fill="none">
         <path d="M3.5 8.2 6.4 11 12.5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
+  );
+}
+
+function NoteIcon({ muted = false }: { muted?: boolean }) {
+  return (
+    <span
+      className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${muted ? "bg-[#eef2f6] text-muted" : "bg-[#e8eef8] text-navy"}`}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none">
+        <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M8 7.2v3.4M8 5.1v.3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
     </span>
   );
